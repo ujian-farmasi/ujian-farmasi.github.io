@@ -200,8 +200,8 @@ pre.fmt{background:var(--card);border:1px solid var(--line);border-radius:14px;p
         <div class="row" style="margin-top:18px"><button class="btn pri" type="submit" id="bSimpanKuis">Simpan pengaturan</button></div>
       </form>
       <div class="panel" style="margin-top:16px">
-        <h2>Link untuk mahasiswa</h2>
-        <p class="mut small">Masukkan link ini di Exambro. Mahasiswa langsung masuk ke halaman ujian tanpa melihat pilihan dosen.</p>
+        <h2>Link ujian</h2>
+        <p class="mut small">Satu link untuk semua. Bagikan ke mahasiswa dan masukkan juga di Exambro. Di Exambro mahasiswa langsung masuk ke halaman ujian, sedangkan di browser biasa muncul pilihan Mahasiswa atau Dosen.</p>
         <div class="link"><span id="lMhs"></span><button class="btn sm" type="button" id="bSalinLink">Salin</button></div>
       </div>
     </section>
@@ -421,10 +421,10 @@ function isiKuis(){
  const c=CFG;$('#kNama').value=c.nama||'';$('#kMk').value=c.matkul||'';$('#kKelas').value=c.kelas||'';$('#kKode').value=c.kode||'';$('#kToken').value=c.token||'';
  $('#kDur').value=c.durasi;$('#kJml').value=c.jumlah||'';$('#kBatas').value=c.batas;$('#kAbai').value=c.abaikan;
  $('#kAcakSoal').checked=c.acakSoal;$('#kAcakOpsi').checked=c.acakOpsi;$('#kExambro').checked=c.exambro;$('#kNilai').checked=c.tampilNilai;
- $('#lMhs').textContent=new URL('../#mahasiswa',location.href).href;
+ $('#lMhs').textContent=new URL('../',location.href).href;
 }
 $('#kAcak').onclick=()=>{$('#kToken').value=kodeAcak(5)};
-$('#bSalinLink').onclick=()=>salin($('#lMhs').textContent,'Link mahasiswa disalin.');
+$('#bSalinLink').onclick=()=>salin($('#lMhs').textContent,'Link ujian disalin.');
 $('#fKuis').addEventListener('submit',async e=>{
  e.preventDefault();
  const cfg={nama:$('#kNama').value,matkul:$('#kMk').value,kelas:$('#kKelas').value,kode:$('#kKode').value,token:$('#kToken').value,
