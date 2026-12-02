@@ -106,6 +106,7 @@ pre.fmt{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 .modal{position:fixed;inset:0;background:rgba(10,14,22,.35);display:grid;place-items:center;padding:16px;z-index:40}
 .modal .panel{width:min(440px,100%)}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
+.unduh{margin:6px 0 0}.unduh a{color:var(--acc);font-weight:600}
 .link{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;word-break:break-all}
 .link span{flex:1}
 .muat{display:grid;place-items:center;min-height:100vh;color:var(--mut)}
@@ -211,6 +212,7 @@ pre.fmt{background:var(--card);border:1px solid var(--line);border-radius:14px;p
       <div class="panel">
         <h2>Unggah daftar mahasiswa</h2>
         <p class="mut small">Seret file Excel atau CSV, misalnya hasil unduhan SIAKAD. Kolom NIM dan Nama dikenali otomatis. Kode akses dibuat otomatis.</p>
+        <p class="small unduh">Belum punya file? Unduh <a href="../template/template-mahasiswa.xlsx" download>template Excel daftar mahasiswa</a></p>
         <label class="drop" id="dMhs" style="margin-top:12px"><input type="file" id="fMhs" accept=".xlsx,.xls,.csv"><b>Seret file ke sini</b><span class="mut small">atau ketuk untuk memilih file (.xlsx, .xls, .csv)</span></label>
         <details style="margin-top:12px"><summary class="mut small">Atau tempel langsung dari Excel</summary><textarea class="inp" id="tMhs" style="margin-top:8px" placeholder="NIM&#9;Nama&#10;2410102001&#9;Siti Aminah"></textarea><button class="btn sm" type="button" id="bTMhs" style="margin-top:8px">Baca tempelan</button></details>
         <ul class="msgs" id="mMhs"></ul>
@@ -228,6 +230,7 @@ pre.fmt{background:var(--card);border:1px solid var(--line);border-radius:14px;p
       <div class="panel">
         <h2>Unggah soal</h2>
         <p class="mut small">Seret file <b>Word</b> dengan format di bawah, atau file <b>Excel</b> dengan kolom Pertanyaan, A sampai E, Kunci, Bobot.</p>
+        <p class="small unduh">Belum punya file? Unduh template: <a href="../template/template-soal-word.docx" download>Word</a> atau <a href="../template/template-soal-excel.xlsx" download>Excel</a></p>
         <label class="drop" id="dSoal" style="margin-top:12px"><input type="file" id="fSoal" accept=".docx,.xlsx,.xls,.csv,.txt"><b>Seret file soal ke sini</b><span class="mut small">.docx, .xlsx, .csv, atau .txt</span></label>
         <details style="margin-top:12px"><summary class="mut small">Format soal di Word</summary>
 <pre class="fmt" id="fmtContoh">1. Obat yang termasuk golongan beta blocker adalah …
@@ -440,7 +443,10 @@ const PUSTAKA={
  word:['https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','sha512-sG5Q7boJL+ft/weuz6Mmi9XBD+bEzE9AI2FMP4YMFxp3FpTFUQSQQm5K5cSgJCyed6bWs3W8f8h0lp36lHXhQA==']
 };
 const muat=k=>new Promise((ok,no)=>{const[src,sri]=PUSTAKA[k];if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.integrity=sri;s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>no(new Error('pembaca file gagal dimuat, periksa internet'));document.head.appendChild(s)});
-async function barisDariFile(f){await muat('xlsx');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false})}
+// Angka dibaca apa adanya, bukan tampilannya: NIM 15 digit yang tersimpan sebagai angka di Excel tampil
+// sebagai 2,15E+14, padahal angka aslinya utuh.
+const selTeks=v=>typeof v==='number'?(Number.isInteger(v)?v.toFixed(0):String(v)):String(v==null?'':v);
+async function barisDariFile(f){await muat('xlsx');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true}).map(r=>r.map(selTeks))}
 const barisDariTeks=t=>t.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(l.includes('\t')?'\t':l.includes(';')?';':','));
 function zona(id,inp,fn){const d=$(id);['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('on')}));['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('on')}));d.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)fn(f)});$(inp).addEventListener('change',e=>{const f=e.target.files[0];if(f)fn(f);e.target.value=''})}
 const pesan=(id,list)=>{$(id).innerHTML=list.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')};
