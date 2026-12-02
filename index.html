@@ -99,6 +99,9 @@ button,input{font-family:inherit}
 .seg:last-child{margin-bottom:0}
 .seg button{border:0;background:transparent;color:var(--ink);border-radius:10px;min-height:36px;font-weight:600;font-size:13px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.tirai{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:var(--bg0);color:var(--ink)}
+.tirai b{font-size:20px;line-height:1.25}.tirai p{margin:0;color:var(--mut);max-width:320px}
+.tirai .ico{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--ambs);color:var(--amb)}
 .scrim{position:absolute;inset:0;background:var(--scrim);z-index:10;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.on{opacity:1;pointer-events:auto}
 .scrim.mid{align-items:center;padding:16px}
@@ -282,6 +285,7 @@ button,input{font-family:inherit}
   </section>
 
   <div class="glass toast" id="toast" role="status"></div>
+  <div class="tirai" id="tirai" hidden role="alert"><div class="ico"><i data-i="alert" data-s="28"></i></div><b id="tirT"></b><p id="tirX"></p></div>
 
   <div class="scrim" id="sNo"><div class="glass sheet" role="dialog" aria-labelledby="noT">
     <div class="handle"></div>
@@ -370,7 +374,10 @@ button,input{font-family:inherit}
   function ident() { return { nim: S.nim, sid: S.sid }; }
 
   /* ---------- Tampilan umum ---------- */
-  function show(v) { ['login', 'cek', 'soal', 'done', 'msg'].forEach(function (k) { $('#v-' + k).hidden = k !== v; }); S.view = v; }
+  function show(v) {
+    if (v === 'soal' && S.view !== 'soal') S.layarCek = false; // layar terbagi yang sudah ada sebelum soal tampil tidak dihitung
+    ['login', 'cek', 'soal', 'done', 'msg'].forEach(function (k) { $('#v-' + k).hidden = k !== v; }); S.view = v;
+  }
   function open(id, on) { $(id).classList.toggle('on', on); }
   function closeAll() { ['#sNo', '#sSum', '#sWarn', '#sZoom'].forEach(function (id) { open(id, false); }); $('#pop').hidden = true; }
   var toastT = 0;
@@ -492,7 +499,9 @@ button,input{font-family:inherit}
         $('#cNama').textContent = r.nama; $('#cNim').textContent = r.nim;
         $('#cKuis').textContent = [r.kuis, r.matkul, r.kelas].filter(Boolean).join(', ');
         $('#cWaktu').textContent = r.jumlah + ' soal, waktu ' + r.durasi + ' menit';
-        $('#cAturan').textContent = 'Keluar dari halaman kuis tercatat. Pada pelanggaran ke-' + r.batas + ', jawaban terkirim otomatis';
+        $('#cAturan').textContent = 'Keluar dari halaman, layar terbagi, jendela mengambang, panel notifikasi, dan aplikasi lain tercatat. ' +
+          (r.abaikan ? r.abaikan + ' detik atau lebih dihitung pelanggaran, keluar sebentar dihitung setiap ' + (r.singkat || 3) + ' kali. ' : '') +
+          'Pada pelanggaran ke-' + r.batas + ', jawaban terkirim otomatis';
         $('#cJudul').textContent = r.lanjut ? 'Lanjutkan kuis' : 'Periksa datamu';
         $('#start').textContent = r.lanjut ? 'Lanjutkan kuis' : 'Mulai kuis';
         $('#agree').checked = false; $('#start').disabled = true; $('#cerr').textContent = '';
@@ -523,7 +532,7 @@ button,input{font-family:inherit}
   var timerId = 0, beatId = 0, wl = null;
   function begin(r) {
     S.sid = r.sid; S.soal = r.soal; S.akhir = r.akhir; S.off = r.now - Date.now();
-    S.v = r.v; S.batas = r.batas; S.abaikan = r.abaikan; S.sent = false; S.t5 = S.t1 = false;
+    S.v = r.v; S.batas = r.batas; S.abaikan = r.abaikan; S.nBatasSingkat = r.singkat || 3; S.sent = false; S.t5 = S.t1 = false;
     var ids = {}; S.soal.forEach(function (q) { ids[q.id] = 1; });
     var loc = loadLocal();
     var j = Object.assign({}, r.jwb || {}, loc.jwb || {});
@@ -651,36 +660,110 @@ button,input{font-family:inherit}
       if ('wakeLock' in navigator && !wl) navigator.wakeLock.request('screen').then(function (l) { wl = l; l.addEventListener('release', function () { wl = null; }); }).catch(function () {});
     } catch (e) {}
   }
+  var J_KELUAR = 'Keluar dari halaman kuis', J_FOKUS = 'Pindah ke aplikasi atau jendela lain', J_LAYAR = 'Layar terbagi atau jendela mengambang';
   document.addEventListener('visibilitychange', function () {
     if (S.view !== 'soal' || S.sent) return;
-    if (document.hidden) { S.hidAt = Date.now(); return; }
+    if (document.hidden) {
+      S.hidAt = Date.now();
+      // Pindah fokus yang berlanjut menjadi keluar halaman dihitung satu kejadian, sejak fokus hilang.
+      if (lepas && lepas.jenis === J_FOKUS) { if (!lepas.awal) S.hidAt = lepas.at; lepas = null; tirai(null); }
+      return;
+    }
     wake();
     if (!S.hidAt) return;
     var sec = Math.round((Date.now() - S.hidAt) / 1000); S.hidAt = 0;
-    pelanggaran('Keluar dari halaman kuis', sec);
+    pelanggaran(J_KELUAR, sec);
   });
+
+  /* ---------- Layar terbagi, jendela mengambang, dan aplikasi lain di atas halaman ----------
+     Di layar terbagi halaman ujian tetap terlihat, jadi tidak memicu "keluar halaman". Yang dipantau:
+     1. fokus pindah dari halaman (mengetuk aplikasi di sebelahnya, jendela mengambang, Circle to Search,
+        panel notifikasi, atau jendela lain di laptop);
+     2. jendela browser hanya memakai sebagian layar (layar terbagi atau pop-up view di HP dan tablet).
+     Selama itu soal ditutup, dan kejadiannya dicatat dengan aturan yang sama seperti keluar halaman. */
+  var UA = navigator.userAgent;
+  var LAYAR_SENTUH = /Android|iPhone|iPad|iPod/i.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh|Linux/.test(UA) && !/CrOS|Windows/.test(UA));
+  var lepas = null;
+  // Di laptop juga berlaku (jendela dibagi dua dengan aplikasi lain). Jendela yang sudah kecil sebelum
+  // soal tampil tidak dihitung, hanya diminta diperbesar; yang mengecilkan di tengah ujian dihitung.
+  function layarKecil() {
+    var sw = (LAYAR_SENTUH ? screen.width : screen.availWidth) || screen.width || 0;
+    var sh = (LAYAR_SENTUH ? screen.height : screen.availHeight) || screen.height || 0;
+    var w = window.outerWidth || 0, h = window.outerHeight || 0;
+    if (!sw || !sh || !w || !h) return false;
+    if (LAYAR_SENTUH && w > sw * 1.3) { var r = window.devicePixelRatio || 1; w /= r; h /= r; } // sebagian HP melaporkan piksel fisik
+    return (w * h) / (sw * sh) < 0.7;
+  }
+  function tirai(jenis) {
+    var t = $('#tirai');
+    if (!jenis) { t.hidden = true; return; }
+    $('#tirT').textContent = jenis === J_LAYAR ? 'Layar terbagi terdeteksi' : 'Soal disembunyikan';
+    $('#tirX').textContent = jenis === J_LAYAR
+      ? (LAYAR_SENTUH ? 'Tutup layar terbagi atau jendela mengambang supaya soal tampil lagi.' : 'Perbesar jendela browser sampai memenuhi layar supaya soal tampil lagi.') + (lepas && lepas.awal ? '' : ' Kejadian ini dicatat.')
+      : 'Kamu membuka aplikasi atau jendela lain. Ketuk di sini untuk kembali. Kejadian ini dicatat.';
+    t.hidden = false;
+  }
+  function mulaiLepas(jenis, awal) {
+    if (lepas) return;
+    lepas = { jenis: jenis, at: Date.now(), awal: !!awal };
+    tirai(jenis);
+  }
+  function akhirLepas(jenis) {
+    if (!lepas || lepas.jenis !== jenis) return;
+    var l = lepas; lepas = null; tirai(null);
+    if (S.view !== 'soal' || S.sent || l.awal) return;
+    pelanggaran(jenis, Math.round((Date.now() - l.at) / 1000));
+  }
+  window.addEventListener('blur', function () {
+    if (S.view !== 'soal' || S.sent || document.hidden) return;
+    mulaiLepas(J_FOKUS, false);
+  });
+  window.addEventListener('focus', function () { akhirLepas(J_FOKUS); });
+  function cekLayar() {
+    if (S.view !== 'soal' || S.sent) { if (lepas) { lepas = null; tirai(null); } return; }
+    var kecil = layarKecil();
+    if (kecil && !lepas) mulaiLepas(J_LAYAR, !S.layarCek);
+    else if (!kecil && lepas && lepas.jenis === J_LAYAR) akhirLepas(J_LAYAR);
+    S.layarCek = true;
+  }
+  window.addEventListener('resize', cekLayar);
+  window.addEventListener('orientationchange', function () { setTimeout(cekLayar, 400); });
+  setInterval(cekLayar, 1500);
+
   function pelanggaran(jenis, sec) {
     var dihitung = sec >= S.abaikan;
-    if (dihitung) { S.v = Math.min(S.batas, S.v + 1); warn(sec); } else toast('Keluar sebentar, hanya dicatat');
-    var data = Object.assign(ident(), { jenis: jenis, sec: sec, jwb: S.jwb, ragu: S.ragu });
-    call('event', data).then(hasilEvent).catch(function () { S.pend.push({ jenis: jenis, sec: sec }); });
+    if (dihitung) { S.v = Math.min(S.batas, S.v + 1); warn(sec, jenis); } else toast('Keluar sebentar, tercatat');
+    // Kode unik per kejadian: kalau dikirim ulang karena koneksi putus, server tidak menghitungnya dua kali.
+    var eid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var data = Object.assign(ident(), { jenis: jenis, sec: sec, eid: eid, jwb: S.jwb, ragu: S.ragu });
+    retry('event', data, 4).then(function (r) {
+      // Server yang menghitung keluar sebentar: setiap S.nBatasSingkat kali menjadi satu pelanggaran.
+      if (r && r.ok && !dihitung && !r.selesai) {
+        if (r.dihitung) { S.v = r.v; warn(sec, jenis, r.singkat); }
+        else if (r.singkat) toast('Keluar sebentar ' + (r.singkat % S.nBatasSingkat) + ' dari ' + S.nBatasSingkat + ', tercatat');
+      }
+      hasilEvent(r);
+    }).catch(function () { S.pend.push({ jenis: jenis, sec: sec, eid: eid }); });
   }
   function hasilEvent(r) {
     if (!r.ok) return kode(r);
     S.v = r.v;
-    if (r.selesai) { S.sent = true; clearLocal(); done(r, 'Jawabanmu dikirim otomatis karena sudah ' + S.batas + ' kali keluar dari halaman kuis.'); }
+    if (r.selesai) { S.sent = true; clearLocal(); done(r, 'Jawabanmu dikirim otomatis karena sudah ' + S.batas + ' kali pelanggaran.'); }
   }
+  // Kejadian yang belum terkirim dicoba lagi saat koneksi pulih; yang gagal lagi masuk antrean lagi, tidak hilang.
   function kirimTertunda() {
-    while (S.pend.length) {
-      var p = S.pend.shift();
-      call('event', Object.assign(ident(), { jenis: p.jenis, sec: p.sec, jwb: S.jwb, ragu: S.ragu })).then(hasilEvent).catch(function () {});
-    }
+    var antre = S.pend; S.pend = [];
+    antre.forEach(function (p) {
+      call('event', Object.assign(ident(), { jenis: p.jenis, sec: p.sec, eid: p.eid, jwb: S.jwb, ragu: S.ragu })).then(hasilEvent).catch(function () { S.pend.push(p); });
+    });
   }
-  function warn(sec) {
+  function warn(sec, jenis, nSingkat) {
     closeAll();
     var akhir = S.v >= S.batas;
-    $('#wT').textContent = akhir ? 'Pelanggaran ke-' + S.batas : 'Kamu keluar dari halaman kuis';
-    $('#wTx').textContent = akhir ? 'Jawabanmu sedang dikirim otomatis.' : 'Selama ' + sec + ' detik, pukul ' + fmtJam(Date.now()) + '. Kejadian ini sudah tercatat. Pada pelanggaran ke-' + S.batas + ', jawabanmu dikirim otomatis.';
+    $('#wT').textContent = akhir ? 'Pelanggaran ke-' + S.batas : nSingkat ? 'Terlalu sering keluar sebentar' : jenis === J_LAYAR ? 'Layar terbagi terdeteksi' : jenis === J_FOKUS ? 'Kamu membuka aplikasi atau jendela lain' : 'Kamu keluar dari halaman kuis';
+    $('#wTx').textContent = akhir ? 'Jawabanmu sedang dikirim otomatis.'
+      : (nSingkat ? 'Sudah ' + nSingkat + ' kali keluar sebentar. Setiap ' + S.nBatasSingkat + ' kali dihitung satu pelanggaran.' : 'Selama ' + sec + ' detik, pukul ' + fmtJam(Date.now()) + '.')
+        + ' Kejadian ini sudah tercatat. Pada pelanggaran ke-' + S.batas + ', jawabanmu dikirim otomatis.';
     var d = ''; for (var j = 0; j < S.batas; j++) d += '<i class="' + (j < S.v ? 'on' : '') + '"></i>';
     $('#wdots').innerHTML = d;
     $('#wok').hidden = akhir;
