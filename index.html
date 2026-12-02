@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kuis</title>
+<title>Ujian Farmasi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -36,6 +36,12 @@ button,input{font-family:inherit}
 .sbtn{border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .pbtn:disabled{opacity:.45;cursor:default}
 .foot{font-size:13px;color:var(--mut);text-align:center;margin:14px auto 0}
+.pilih{display:grid;gap:12px}
+.peran{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:18px 20px;border-radius:20px;border:1px solid var(--gbrd);color:var(--ink);font:inherit;cursor:pointer}
+.peran .pt{flex:1;display:grid;gap:2px}.peran b{font-size:17px}.peran .pt span{font-size:14px;color:var(--mut)}
+.peran.utama{background:var(--acc);border-color:var(--acc);color:var(--acci);box-shadow:var(--sh)}.peran.utama .pt span{color:inherit;opacity:.85}
+.peran:focus-visible,.lnk:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lnk{border:0;background:none;color:var(--acc);font:inherit;font-weight:600;cursor:pointer;padding:6px}
 .err{color:var(--red);font-size:13px;font-weight:600;min-height:1.3em;margin:10px 0 0}
 .err.info{color:var(--mut)}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -193,8 +199,12 @@ button,input{font-family:inherit}
 
   <section class="view center" id="v-login">
     <div class="logo" id="logo" aria-hidden="true"><div class="blob"></div><div class="glass mark"><i data-i="doc" data-s="30"></i></div></div>
-    <h1 id="lJudul">Kuis</h1>
-    <p class="sub">Masuk dengan NIM dan kode akses dari dosen.</p>
+    <h1 id="lJudul">Ujian Farmasi</h1>
+    <p class="sub" id="lSub">Masuk dengan NIM dan kode akses dari dosen.</p>
+    <div class="pilih" id="pilih" hidden>
+      <button class="peran utama" type="button" id="pMhs"><span class="pt"><b>Mahasiswa</b><span>Mengerjakan ujian</span></span><i data-i="r"></i></button>
+      <button class="glass peran" type="button" id="pDosen"><span class="pt"><b>Dosen</b><span>Mengelola dan mengawasi ujian</span></span><i data-i="r"></i></button>
+    </div>
     <form class="glass panel" id="fLogin" autocomplete="off">
       <label class="fld" for="nim">NIM</label><input class="inp" id="nim" inputmode="numeric" placeholder="NIM kamu">
       <label class="fld" for="kode">Kode akses</label><input class="inp" id="kode" placeholder="Dibagikan dosen" autocapitalize="characters">
@@ -202,7 +212,8 @@ button,input{font-family:inherit}
       <p class="err" id="lerr" role="alert"></p>
       <button class="pbtn" type="submit" id="bLogin">Masuk</button>
     </form>
-    <p class="foot">Nyalakan mode Jangan Ganggu sebelum mulai.</p>
+    <p class="foot" id="lFoot">Nyalakan mode Jangan Ganggu sebelum mulai.</p>
+    <p class="foot" id="kePilih" hidden><button class="lnk" type="button">Kembali ke pilihan masuk</button></p>
   </section>
 
   <section class="view center" id="v-cek" hidden>
@@ -447,6 +458,26 @@ button,input{font-family:inherit}
       });
     }
   })();
+  /* ---------- Pilih peran: Mahasiswa atau Dosen ---------- */
+  // Di Exambro (WebView Android), lewat link Google, atau link berakhiran #mahasiswa: langsung ke halaman masuk mahasiswa.
+  var DI_WV = /; wv\)/.test(navigator.userAgent);
+  function peran(p) {
+    var pilih = p === 'pilih';
+    $('#pilih').hidden = !pilih; $('#fLogin').hidden = pilih; $('#lFoot').hidden = pilih;
+    $('#kePilih').hidden = pilih || !!GSR || DI_WV;
+    $('#lSub').textContent = pilih ? 'Masuk sebagai' : 'Masuk dengan NIM dan kode akses dari dosen.';
+  }
+  function rute() {
+    if (location.hash === '#dosen' && !GSR) { location.replace('dosen/'); return; }
+    if (S.view === 'login') peran(GSR || DI_WV || location.hash === '#mahasiswa' ? 'mhs' : 'pilih');
+  }
+  function hash(h) { try { history.replaceState(null, '', location.pathname + location.search + h); } catch (x) {} }
+  $('#pMhs').onclick = function () { hash('#mahasiswa'); peran('mhs'); };
+  $('#pDosen').onclick = function () { location.href = 'dosen/'; };
+  $('#kePilih button').onclick = function () { hash(''); peran('pilih'); };
+  window.addEventListener('hashchange', rute);
+  rute();
+
   $('#fLogin').addEventListener('submit', function (e) {
     e.preventDefault();
     var nim = $('#nim').value.trim(), kode = $('#kode').value.trim(), tok = $('#tok').value.trim();
