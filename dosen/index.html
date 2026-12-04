@@ -107,6 +107,15 @@ pre.fmt{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 .modal .panel{width:min(440px,100%)}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
 .unduh{margin:6px 0 0}.unduh a{color:var(--acc);font-weight:600}
+.ujian{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ujian label{font-size:13px;font-weight:600;color:var(--mut)}
+select.inp{height:40px;font-size:14px;padding:0 10px;appearance:auto;max-width:280px}
+.pilihkls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.pilihkls label{font-size:13px;font-weight:600;color:var(--mut)}
+.simpanke{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--accs)}
+.simpanke label{font-size:13px;font-weight:600}
+.simpanke .inp{height:38px;font-size:14px;flex:1;min-width:200px}
+tr.absen td{color:var(--mut)}
 .link{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;word-break:break-all}
 .link span{flex:1}
 .muat{display:grid;place-items:center;min-height:100vh;color:var(--mut)}
@@ -151,9 +160,7 @@ pre.fmt{background:var(--card);border:1px solid var(--line);border-radius:14px;p
     <div class="top">
       <div><h1 id="tJudul"></h1><div class="mut small" id="tSub"></div></div>
       <span class="sp"></span>
-      <span class="chip" id="tStatus"></span>
-      <span class="chip s-belum">Token <b id="tToken"></b></span>
-      <button class="btn" id="bStatus"></button>
+      <div class="ujian" id="tUjian"></div>
     </div>
     <div class="tabs" id="tabs"></div>
 
@@ -181,12 +188,9 @@ pre.fmt{background:var(--card);border:1px solid var(--line);border-radius:14px;p
     <section id="p-kuis" hidden>
       <form class="panel" id="fKuis">
         <h2>Pengaturan ujian</h2>
-        <p class="mut small">Sama dengan tab Pengaturan di Google Sheet, hanya lebih mudah diisi.</p>
+        <p class="mut small">Berlaku untuk semua kelas. Kelas dan soal dipilih saat membuka ujian (bagian atas halaman).</p>
         <div class="grid2" style="margin-top:14px">
           <div class="fld"><label for="kNama">Nama ujian</label><input class="inp" id="kNama" maxlength="100" placeholder="Misalnya UTS Farmakologi"></div>
-          <div class="fld"><label for="kMk">Mata kuliah</label><input class="inp" id="kMk" maxlength="100"></div>
-          <div class="fld"><label for="kKelas">Kelas</label><input class="inp" id="kKelas" maxlength="50"></div>
-          <div class="fld"><label for="kKode">Kode ujian (ganti untuk setiap ujian baru)</label><input class="inp" id="kKode" maxlength="20" autocapitalize="characters"></div>
           <div class="fld"><label for="kToken">Token sesi (diumumkan saat ujian mulai)</label><div class="row"><input class="inp" id="kToken" style="flex:1" maxlength="20" autocapitalize="characters"><button class="btn" type="button" id="kAcak">Acak</button></div></div>
           <div class="fld"><label for="kDur">Durasi (menit)</label><input class="inp" id="kDur" type="number" min="1" max="600"></div>
           <div class="fld"><label for="kJml">Jumlah soal per mahasiswa</label><input class="inp" id="kJml" type="number" min="0" placeholder="Kosongkan untuk semua soal"></div>
@@ -210,16 +214,18 @@ pre.fmt{background:var(--card);border:1px solid var(--line);border-radius:14px;p
     <!-- MAHASISWA -->
     <section id="p-mhs" hidden>
       <div class="panel">
-        <h2>Unggah daftar mahasiswa</h2>
-        <p class="mut small">Seret file Excel atau CSV, misalnya hasil unduhan SIAKAD. Kolom NIM dan Nama dikenali otomatis. Kode akses dibuat otomatis.</p>
+        <h2>Unggah daftar mahasiswa satu kelas</h2>
+        <p class="mut small">Seret <b>PDF absensi dari SIAKAD</b> (nama mata kuliah dan kelasnya terbaca otomatis), atau file Excel/CSV dengan kolom NIM dan Nama. Kode akses dibuat otomatis. Kelas lain tidak berubah.</p>
         <p class="small unduh">Belum punya file? Unduh <a href="../template/template-mahasiswa.xlsx" download>template Excel daftar mahasiswa</a></p>
-        <label class="drop" id="dMhs" style="margin-top:12px"><input type="file" id="fMhs" accept=".xlsx,.xls,.csv"><b>Seret file ke sini</b><span class="mut small">atau ketuk untuk memilih file (.xlsx, .xls, .csv)</span></label>
-        <details style="margin-top:12px"><summary class="mut small">Atau tempel langsung dari Excel</summary><textarea class="inp" id="tMhs" style="margin-top:8px" placeholder="NIM&#9;Nama&#10;2410102001&#9;Siti Aminah"></textarea><button class="btn sm" type="button" id="bTMhs" style="margin-top:8px">Baca tempelan</button></details>
+        <label class="drop" id="dMhs" style="margin-top:12px"><input type="file" id="fMhs" accept=".pdf,.xlsx,.xls,.csv"><b>Seret file ke sini</b><span class="mut small">atau ketuk untuk memilih file (.pdf, .xlsx, .xls, .csv)</span></label>
+        <details style="margin-top:12px"><summary class="mut small">Atau tempel langsung dari Excel</summary><textarea class="inp" id="tMhs" style="margin-top:8px" placeholder="NIM&#9;Nama&#10;O1A125201&#9;Siti Aminah"></textarea><button class="btn sm" type="button" id="bTMhs" style="margin-top:8px">Baca tempelan</button></details>
         <ul class="msgs" id="mMhs"></ul>
+        <div class="simpanke" id="mSimpanKe" hidden><label for="mNamaKelas">Simpan sebagai kelas</label><input class="inp" id="mNamaKelas" maxlength="80" placeholder="Misalnya Farmakologi II - E"></div>
       </div>
       <div class="panel" style="margin-top:16px">
+        <div class="pilihkls"><label for="mKelas">Kelas</label><select class="inp" id="mKelas"></select><button class="btn sm" type="button" id="bHapusKelas" hidden>Hapus kelas ini</button></div>
         <div class="row" style="justify-content:space-between"><h2 id="hMhs">Mahasiswa terdaftar</h2>
-          <div class="row"><button class="btn sm" type="button" id="bSalinKode">Salin daftar kode</button><button class="btn sm" type="button" id="bUnduhKode">Unduh daftar kode (Excel)</button><button class="btn sm" type="button" id="bBatalMhs" hidden>Batal</button><button class="btn sm pri" type="button" id="bSimpanMhs" hidden>Simpan ke ujian</button></div></div>
+          <div class="row"><button class="btn sm" type="button" id="bSalinKode">Salin daftar kode</button><button class="btn sm" type="button" id="bUnduhKode">Unduh daftar kode (Excel)</button><button class="btn sm" type="button" id="bBatalMhs" hidden>Batal</button><button class="btn sm pri" type="button" id="bSimpanMhs" hidden>Simpan kelas</button></div></div>
         <form class="row" id="fTambah" style="margin-top:12px"><input class="inp" id="aNim" autocapitalize="characters" placeholder="NIM" style="width:160px;height:38px;font-size:14px" aria-label="NIM"><input class="inp" id="aNama" placeholder="Nama" style="flex:1;min-width:160px;height:38px;font-size:14px" aria-label="Nama"><button class="btn sm" type="submit">Tambah satu mahasiswa</button></form>
         <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>NIM</th><th>Nama</th><th>Kode akses</th><th></th></tr></thead><tbody id="mBody"></tbody></table></div>
       </div>
@@ -247,9 +253,11 @@ Kunci: 0,5</pre>
         </details>
         <details style="margin-top:8px"><summary class="mut small">Atau tempel teks soal</summary><textarea class="inp" id="tSoal" style="margin-top:8px"></textarea><button class="btn sm" type="button" id="bTSoal" style="margin-top:8px">Baca tempelan</button></details>
         <ul class="msgs" id="mSoal"></ul>
+        <div class="simpanke" id="sSimpanKe" hidden><label for="sNamaBank">Simpan ke bank soal</label><input class="inp" id="sNamaBank" maxlength="80" placeholder="Nama mata kuliah, misalnya Farmakologi II"></div>
       </div>
       <div class="panel" style="margin-top:16px">
-        <div class="row" style="justify-content:space-between"><h2 id="hSoal">Bank soal</h2><div class="row"><button class="btn sm" type="button" id="bBatalSoal" hidden>Batal</button><button class="btn sm pri" type="button" id="bSimpanSoal" hidden>Simpan soal ke ujian</button></div></div>
+        <div class="pilihkls"><label for="sBank">Bank soal</label><select class="inp" id="sBank"></select><button class="btn sm" type="button" id="bHapusBank" hidden>Hapus bank soal ini</button></div>
+        <div class="row" style="justify-content:space-between"><h2 id="hSoal">Bank soal</h2><div class="row"><button class="btn sm" type="button" id="bBatalSoal" hidden>Batal</button><button class="btn sm pri" type="button" id="bSimpanSoal" hidden>Simpan soal</button></div></div>
         <div id="qList"></div>
       </div>
     </section>
@@ -257,14 +265,15 @@ Kunci: 0,5</pre>
     <!-- HASIL -->
     <section id="p-hasil" hidden>
       <div class="stats">
-        <div class="glass stat"><b id="hN">0</b><span>Kiriman</span></div>
+        <div class="glass stat"><b id="hN">0</b><span id="hNLabel">Hadir</span></div>
         <div class="glass stat"><b id="hRata">0</b><span>Rata-rata nilai</span></div>
         <div class="glass stat"><b id="hTinggi">0</b><span>Tertinggi</span></div>
         <div class="glass stat"><b id="hRendah">0</b><span>Terendah</span></div>
       </div>
       <div class="watch">
         <div class="panel">
-          <div class="row" style="justify-content:space-between"><h2>Nilai</h2><div class="row"><button class="btn sm" type="button" id="bMuatHasil">Muat ulang</button><button class="btn sm" type="button" id="bSalinNilai">Salin untuk Excel</button><button class="btn sm pri" type="button" id="bUnduh">Unduh Excel</button></div></div>
+          <div class="pilihkls"><label for="hKelas">Kelas</label><select class="inp" id="hKelas"></select></div>
+          <div class="row" style="justify-content:space-between"><h2>Nilai dan kehadiran</h2><div class="row"><button class="btn sm" type="button" id="bMuatHasil">Muat ulang</button><button class="btn sm" type="button" id="bSalinNilai">Salin untuk Excel</button><button class="btn sm pri" type="button" id="bUnduh">Unduh Excel</button></div></div>
           <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Mahasiswa</th><th class="num">Nilai</th><th class="num">Benar</th><th class="num">Pelanggaran</th><th>Status</th><th>Kode bukti</th></tr></thead><tbody id="hBody"></tbody></table></div>
         </div>
         <div>
@@ -356,22 +365,46 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b
 
 /* ---------- kepala halaman ---------- */
 function jumlahSoal(){const n=ST?ST.jumlahSoal:0;return CFG.jumlah&&CFG.jumlah<n?CFG.jumlah:n}
+// Nama tampilan kelas dan bank soal. Kelas kosong = akun tanpa kelas (ikut semua ujian).
+const namaKelas=k=>k||'Semua mahasiswa';
+const namaBank=b=>b||'Soal tanpa nama';
+const daftarKelas=()=>(ST?ST.kelasList:[]).filter(k=>k.kelas).map(k=>k.kelas);
+const daftarBankNama=()=>(ST?ST.bankList:[]).map(b=>b.bank);
+// Bank soal yang cocok dengan nama kelas, misalnya kelas "Farmakologi II - E" memakai bank "Farmakologi II".
+const bankUntuk=k=>daftarBankNama().filter(b=>b&&k.toLowerCase().startsWith(b.toLowerCase())).sort((a,b)=>b.length-a.length)[0];
+let pilihKelas=null,pilihBank=null,tandaTop='';
+function opsi(list,pilih,nama){return list.map(v=>`<option value="${esc(v)}"${v===pilih?' selected':''}>${esc(nama(v))}</option>`).join('')}
 function rTop(){
  if(!CFG)return;
- $('#tJudul').textContent=CFG.nama+(CFG.matkul?', '+CFG.matkul:'');
- $('#tSub').textContent=[CFG.kelas?'Kelas '+CFG.kelas:'','kode ujian '+CFG.kode,ST?jumlahSoal()+' soal':'',CFG.durasi+' menit'].filter(Boolean).join(', ');
- $('#tToken').textContent=CFG.token||'-';
- $('#tStatus').className='chip '+(CFG.buka?'s-selesai':'s-belum');$('#tStatus').innerHTML=`<span class="dot"></span>${CFG.buka?'Ujian dibuka':'Ujian ditutup'}`;
- $('#bStatus').textContent=CFG.buka?'Tutup ujian dan rekap':'Buka ujian';$('#bStatus').className='btn '+(CFG.buka?'warn':'pri');
+ $('#tJudul').textContent=CFG.nama+(CFG.buka&&CFG.kelas?', '+CFG.kelas:'');
+ $('#tSub').textContent=[CFG.buka?'Soal '+namaBank(CFG.matkul):'',ST&&CFG.buka?jumlahSoal()+' soal':'',CFG.durasi+' menit',CFG.buka?'kode ujian '+CFG.kode:''].filter(Boolean).join(', ');
+ const kls=daftarKelas(),bank=daftarBankNama();
+ if(pilihKelas===null||!kls.concat(['']).includes(pilihKelas))pilihKelas=CFG.kelas&&kls.includes(CFG.kelas)?CFG.kelas:(kls[0]||'');
+ if(pilihBank===null||!bank.includes(pilihBank))pilihBank=bankUntuk(pilihKelas)||(bank.includes(CFG.matkul)?CFG.matkul:bank[0]||'');
+ // Digambar ulang hanya kalau isinya berubah, supaya pilihan dosen tidak terhapus oleh pembaruan otomatis.
+ const tanda=JSON.stringify([CFG.buka,CFG.kelas,CFG.matkul,CFG.token,kls,bank,pilihKelas,pilihBank]);
+ if(tanda===tandaTop)return;tandaTop=tanda;
+ $('#tUjian').innerHTML=CFG.buka
+  ?`<span class="chip s-selesai"><span class="dot"></span>Sedang ujian: ${esc(namaKelas(CFG.kelas))}</span><span class="chip s-belum">Token <b>${esc(CFG.token||'-')}</b></span><button class="btn warn" id="bStatus">Tutup ujian dan rekap</button>`
+  :`<label for="uKelas">Kelas</label><select class="inp" id="uKelas">${opsi(kls.concat(['']),pilihKelas,namaKelas)}</select>`+
+   `<label for="uBank">Soal</label><select class="inp" id="uBank">${bank.length?opsi(bank,pilihBank,namaBank):'<option value="">Belum ada soal</option>'}</select>`+
+   `<button class="btn pri" id="bStatus">Buka ujian</button>`;
 }
-$('#bStatus').onclick=()=>{
- if(CFG.buka)return tanya('Tutup ujian sekarang?','Mahasiswa yang belum mengirim akan direkap dengan jawaban terakhir yang tersimpan, dan tidak ada yang bisa masuk lagi.',async()=>{
-  const r=await aksi($('#bStatus'),'dTutup');if(r){toast('Ujian ditutup. '+r.direkap+' mahasiswa yang belum mengirim sudah direkap.');segar(true)}},{ya:'Tutup dan rekap',bahaya:true});
- if(ST&&!ST.jumlahSoal)return toast('Soal masih kosong. Isi soal dulu di menu Soal.');
- if(ST&&!ST.rows.length)return toast('Daftar mahasiswa masih kosong. Isi dulu di menu Mahasiswa.');
- tanya('Buka ujian sekarang?','Mahasiswa bisa masuk dengan NIM, kode akses, dan token '+CFG.token+'. Umumkan tokennya saat ujian dimulai.',async()=>{
-  const r=await aksi($('#bStatus'),'dBuka');if(r){toast('Ujian '+r.kode+' dibuka.');segar(true)}},{ya:'Buka ujian'});
-};
+document.addEventListener('change',e=>{
+ if(e.target.id==='uKelas'){pilihKelas=e.target.value;pilihBank=bankUntuk(pilihKelas)||pilihBank;tandaTop='';rTop()}
+ if(e.target.id==='uBank'){pilihBank=e.target.value;tandaTop=''}
+});
+document.addEventListener('click',e=>{
+ if(e.target.id!=='bStatus')return;
+ const b=e.target;
+ if(CFG.buka)return tanya('Tutup ujian '+namaKelas(CFG.kelas)+'?','Mahasiswa yang belum mengirim akan direkap dengan jawaban terakhir yang tersimpan, dan tidak ada yang bisa masuk lagi.',async()=>{
+  const r=await aksi(b,'dTutup');if(r){toast('Ujian ditutup. '+r.direkap+' mahasiswa yang belum mengirim sudah direkap.');segar(true)}},{ya:'Tutup dan rekap',bahaya:true});
+ if(!daftarBankNama().length)return toast('Soal masih kosong. Isi soal dulu di menu Soal.');
+ const k=pilihKelas||'',n=(ST.kelasList.find(x=>x.kelas===k)||{}).n||0;
+ if(!n&&k)return toast('Kelas ini belum punya mahasiswa. Isi dulu di menu Mahasiswa.');
+ tanya('Buka ujian '+namaKelas(k)+'?','Soal: '+namaBank(pilihBank)+'. '+(k?'Hanya mahasiswa kelas ini yang bisa masuk. ':'Semua mahasiswa di daftar bisa masuk. ')+'Mereka masuk dengan NIM, kode akses, dan token '+CFG.token+'. Umumkan tokennya saat ujian dimulai.',async()=>{
+  const r=await aksi(b,'dBuka',{kelas:k,bank:pilihBank});if(r){toast('Ujian '+namaKelas(r.kelas)+' dibuka.');tandaTop='';segar(true)}},{ya:'Buka ujian'});
+});
 
 /* ---------- pantau ---------- */
 let sedang=false,urutan=0;
@@ -421,7 +454,7 @@ document.addEventListener('click',e=>{
 
 /* ---------- pengaturan ---------- */
 function isiKuis(){
- const c=CFG;$('#kNama').value=c.nama||'';$('#kMk').value=c.matkul||'';$('#kKelas').value=c.kelas||'';$('#kKode').value=c.kode||'';$('#kToken').value=c.token||'';
+ const c=CFG;$('#kNama').value=c.nama||'';$('#kToken').value=c.token||'';
  $('#kDur').value=c.durasi;$('#kJml').value=c.jumlah||'';$('#kBatas').value=c.batas;$('#kAbai').value=c.abaikan;
  $('#kAcakSoal').checked=c.acakSoal;$('#kAcakOpsi').checked=c.acakOpsi;$('#kExambro').checked=c.exambro;$('#kNilai').checked=c.tampilNilai;
  $('#lMhs').textContent=new URL('../',location.href).href;
@@ -430,7 +463,7 @@ $('#kAcak').onclick=()=>{$('#kToken').value=kodeAcak(5)};
 $('#bSalinLink').onclick=()=>salin($('#lMhs').textContent,'Link ujian disalin.');
 $('#fKuis').addEventListener('submit',async e=>{
  e.preventDefault();
- const cfg={nama:$('#kNama').value,matkul:$('#kMk').value,kelas:$('#kKelas').value,kode:$('#kKode').value,token:$('#kToken').value,
+ const cfg={nama:$('#kNama').value,token:$('#kToken').value,
   durasi:$('#kDur').value,jumlah:$('#kJml').value,batas:$('#kBatas').value,abaikan:$('#kAbai').value,
   acakSoal:$('#kAcakSoal').checked,acakOpsi:$('#kAcakOpsi').checked,exambro:$('#kExambro').checked,tampilNilai:$('#kNilai').checked};
  const r=await aksi($('#bSimpanKuis'),'dCfg',{cfg});
@@ -440,8 +473,10 @@ $('#fKuis').addEventListener('submit',async e=>{
 /* ---------- pustaka pembaca file, dimuat hanya saat dibutuhkan ---------- */
 const PUSTAKA={
  xlsx:['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA=='],
- word:['https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','sha512-sG5Q7boJL+ft/weuz6Mmi9XBD+bEzE9AI2FMP4YMFxp3FpTFUQSQQm5K5cSgJCyed6bWs3W8f8h0lp36lHXhQA==']
+ word:['https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','sha512-sG5Q7boJL+ft/weuz6Mmi9XBD+bEzE9AI2FMP4YMFxp3FpTFUQSQQm5K5cSgJCyed6bWs3W8f8h0lp36lHXhQA=='],
+ pdf:['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==']
 };
+const PDF_WORKER=['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js','sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw=='];
 const muat=k=>new Promise((ok,no)=>{const[src,sri]=PUSTAKA[k];if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.integrity=sri;s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>no(new Error('pembaca file gagal dimuat, periksa internet'));document.head.appendChild(s)});
 // Angka dibaca apa adanya, bukan tampilannya: NIM 15 digit yang tersimpan sebagai angka di Excel tampil
 // sebagai 2,15E+14, padahal angka aslinya utuh.
@@ -451,54 +486,124 @@ const barisDariTeks=t=>t.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(l.inc
 function zona(id,inp,fn){const d=$(id);['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('on')}));['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('on')}));d.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)fn(f)});$(inp).addEventListener('change',e=>{const f=e.target.files[0];if(f)fn(f);e.target.value=''})}
 const pesan=(id,list)=>{$(id).innerHTML=list.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')};
 async function unduhExcel(nama,judul,baris,lebar){await muat('xlsx');const ws=XLSX.utils.aoa_to_sheet([judul].concat(baris));ws['!cols']=lebar.map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Data');XLSX.writeFile(wb,nama)}
-const namaFile=s=>String(s).replace(/[^A-Za-z0-9-]+/g,'-');
+const namaFile=s=>String(s).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'data';
 
-/* ---------- mahasiswa ---------- */
-let mhsBaru=null;
+// PDF (misalnya absensi SIAKAD): teks tiap halaman dikelompokkan per baris menurut posisinya.
+async function barisPdf(f){
+ await muat('pdf');
+ if(!pdfjsLib.GlobalWorkerOptions.workerSrc){const r=await fetch(PDF_WORKER[0],{integrity:PDF_WORKER[1]});pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(await r.blob())}
+ const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,baris=[];
+ for(let p=1;p<=pdf.numPages;p++){
+  const isi=await (await pdf.getPage(p)).getTextContent(),grup=[];
+  isi.items.forEach(it=>{const s=it.str.trim();if(!s)return;const x=it.transform[4],y=it.transform[5];let g=grup.find(g=>Math.abs(g.y-y)<=3);if(!g)grup.push(g={y,isi:[]});g.isi.push({x,s,w:it.width||0})});
+  grup.sort((a,b)=>b.y-a.y).forEach(g=>baris.push(g.isi.sort((a,b)=>a.x-b.x)));
+ }
+ return baris;
+}
+// Absensi SIAKAD: kepala "Matakuliah : ..." dan "Kelas : ...", lalu tabel NO, NIM, Nama, Prodi.
+// Hasilnya baris berjudul NIM dan Nama, supaya diperiksa dengan cara yang sama seperti file Excel.
+function bacaPdfSiakad(baris){
+ const ambil=label=>{
+  const rx=new RegExp('^'+label+'\\b','i');
+  for(const b of baris){const i=b.findIndex(t=>rx.test(t.s));if(i<0)continue;
+   let sisa=b[i].s.replace(rx,'').trim();if(!sisa||sisa===':')sisa=(b[i+1]||{}).s||'';
+   return sisa.replace(/^:\s*/,'').trim()}
+  return ''};
+ const matkul=ambil('Mata ?kuliah'),kls=ambil('Kelas').replace(/\(.*$/,'').trim();
+ const kelas=matkul&&kls?matkul+' - '+kls:(matkul||kls);
+ const hi=baris.findIndex(b=>b.some(t=>/^NIM$/i.test(t.s))&&b.some(t=>/^Nama/i.test(t.s)));
+ const kol=hi<0?null:{nim:baris[hi].find(t=>/^NIM$/i.test(t.s)).x,nama:baris[hi].find(t=>/^Nama/i.test(t.s)).x,prodi:(baris[hi].find(t=>/^(Prodi|Program)/i.test(t.s))||{}).x};
+ const rows=[['NIM','Nama']];
+ baris.forEach((b,bi)=>{
+  if(bi<=hi)return;
+  const i=b.findIndex(t=>nimSah(t.s.toUpperCase().replace(/\s/g,''))&&(!kol||Math.abs(t.x-kol.nim)<100));
+  if(i<0||!b[i+1])return;
+  // Nama = sel tepat setelah NIM. Kalau PDF memecah nama jadi beberapa potong yang berdempetan,
+  // potongan itu digabung; sel berikutnya (Prodi) dipisahkan jarak yang lebar.
+  let nama=b[i+1].s,akhir=b[i+1].x+b[i+1].w;
+  for(let j=i+2;j<b.length&&b[j].x-akhir<6;j++){nama+=(b[j].x-akhir>0.5?' ':'')+b[j].s;akhir=b[j].x+b[j].w}
+  rows.push([b[i].s.replace(/\s/g,''),nama.trim()]);
+ });
+ return {kelas,rows};
+}
+
+/* ---------- mahasiswa (per kelas) ---------- */
+let mhsBaru=null,kelasMhs=null;
+const namaKelasMhs=k=>k||'Tanpa kelas (ikut semua ujian)';
+const kelasDaftarMhs=()=>[...new Set((MHS||[]).map(m=>m.kelas))].sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b));
+const mhsKelas=()=>(MHS||[]).filter(m=>m.kelas===kelasMhs);
 async function muatMhs(paksa){if(MHS&&!paksa)return rMhs();$('#hMhs').textContent='Memuat…';const r=await aksi(null,'dMhs');if(r){MHS=r.mhs;rMhs()}}
 const RX_NIM=/^(nim|npm|no\.? ?induk|nomor induk)/i;
 // NIM boleh berisi huruf (contoh O1A125201), minimal ada satu angka.
 const nimSah=n=>/^[A-Z0-9][A-Z0-9.\-\/]{2,24}$/.test(n)&&/\d/.test(n);
-function bacaMhs(rows){
+function bacaMhs(rows,kelasTerbaca){
  const h=rows.findIndex(r=>r.some(c=>RX_NIM.test(String(c).trim()))&&r.some(c=>/nama/i.test(String(c))));
  let iN=0,iM=1,iK=-1;
  if(h>=0){iN=rows[h].findIndex(c=>RX_NIM.test(String(c).trim()));iM=rows[h].findIndex(c=>/nama/i.test(String(c)));iK=rows[h].findIndex(c=>/^kode( akses)?$/i.test(String(c).trim()))}
  const out=[],lihat={},msg=[];let ganda=0,kosong=0;
  rows.slice(h+1).forEach(r=>{const nim=String(r[iN]||'').replace(/\.0+$/,'').replace(/\s/g,'').toUpperCase(),nama=String(r[iM]||'').trim();if(!nim&&!nama)return;if(!nimSah(nim)||!nama){kosong++;return}const kn=nim.replace(/O/g,'0');if(lihat[kn]){ganda++;return}lihat[kn]=1;out.push({nim,nama,kode:iK>=0?String(r[iK]||'').trim().toUpperCase():''})});
- msg.push(out.length?['ok',out.length+' mahasiswa terbaca'+(h>=0?' (kolom "'+rows[h][iN]+'" dan "'+rows[h][iM]+'")':'')+'. Periksa daftarnya, lalu tekan Simpan ke ujian.']:['no','Tidak ada mahasiswa yang terbaca. Pastikan ada kolom NIM dan Nama.']);
+ msg.push(out.length?['ok',out.length+' mahasiswa terbaca'+(kelasTerbaca?' dari kelas '+kelasTerbaca:'')+'. Periksa daftar dan nama kelasnya, lalu tekan Simpan kelas.']:['no','Tidak ada mahasiswa yang terbaca. Pastikan ada kolom NIM dan Nama.']);
  if(ganda)msg.push(['wn',ganda+' NIM ganda dilewati.']);if(kosong)msg.push(['wn',kosong+' baris dilewati karena NIM atau nama tidak lengkap.']);
- pesan('#mMhs',msg);if(out.length){mhsBaru=out;rMhs()}
+ pesan('#mMhs',msg);
+ if(out.length){mhsBaru=out;$('#mNamaKelas').value=kelasTerbaca||kelasMhs||'';rMhs()}
 }
-zona('#dMhs','#fMhs',async f=>{pesan('#mMhs',[['ok','Membaca '+f.name+' …']]);try{bacaMhs(await barisDariFile(f))}catch(e){pesan('#mMhs',[['no','File tidak bisa dibaca: '+e.message]])}});
-$('#bTMhs').onclick=()=>bacaMhs(barisDariTeks($('#tMhs').value));
+zona('#dMhs','#fMhs',async f=>{pesan('#mMhs',[['ok','Membaca '+f.name+' …']]);try{
+ if(/\.pdf$/i.test(f.name)){const r=bacaPdfSiakad(await barisPdf(f));bacaMhs(r.rows,r.kelas)}
+ else bacaMhs(await barisDariFile(f),'')
+}catch(e){pesan('#mMhs',[['no','File tidak bisa dibaca: '+e.message]])}});
+$('#bTMhs').onclick=()=>bacaMhs(barisDariTeks($('#tMhs').value),'');
+function rKelasMhs(){
+ const k=kelasDaftarMhs();
+ if(kelasMhs===null||!k.includes(kelasMhs))kelasMhs=CFG&&k.includes(CFG.kelas)?CFG.kelas:(k.find(x=>x)??k[0]??'');
+ $('#mKelas').innerHTML=k.map(v=>`<option value="${esc(v)}"${v===kelasMhs?' selected':''}>${esc(namaKelasMhs(v))} (${(MHS||[]).filter(m=>m.kelas===v).length})</option>`).join('')||'<option value="">Belum ada kelas</option>';
+}
+$('#mKelas').onchange=e=>{kelasMhs=e.target.value;mhsBaru=null;pesan('#mMhs',[]);rMhs()};
 function rMhs(){
- const d=mhsBaru||MHS||[],lama={};(MHS||[]).forEach(m=>lama[m.nim]=m.kode);
- $('#hMhs').textContent=(mhsBaru?'Pratinjau: ':'Mahasiswa terdaftar: ')+d.length+' orang';
- $('#bSimpanMhs').hidden=$('#bBatalMhs').hidden=!mhsBaru;$('#fTambah').hidden=!!mhsBaru;
- $('#mBody').innerHTML=d.map(m=>{const k=m.kode||lama[m.nim];return `<tr><td>${esc(m.nim)}</td><td>${esc(m.nama)}</td><td>${k?`<b>${esc(k)}</b>`:'<span class="mut small">dibuat saat disimpan</span>'}</td><td class="num">${mhsBaru?'':`<button class="btn sm" data-hapus="${esc(m.nim)}">Hapus</button>`}</td></tr>`}).join('')||'<tr><td colspan="4" class="mut">Belum ada mahasiswa.</td></tr>';
+ rKelasMhs();
+ const d=mhsBaru||mhsKelas(),lama={};(MHS||[]).forEach(m=>lama[m.nim]=m.kode);
+ $('#hMhs').textContent=mhsBaru?'Pratinjau: '+d.length+' orang':namaKelasMhs(kelasMhs)+', terdaftar: '+d.length+' orang';
+ $('#mSimpanKe').hidden=$('#bSimpanMhs').hidden=$('#bBatalMhs').hidden=!mhsBaru;$('#fTambah').hidden=!!mhsBaru;
+ $('#bHapusKelas').hidden=!!mhsBaru||!kelasMhs||!mhsKelas().length;
+ $('#mBody').innerHTML=d.map(m=>{const k=m.kode||lama[m.nim];return `<tr><td>${esc(m.nim)}</td><td>${esc(m.nama)}</td><td>${k?`<b>${esc(k)}</b>`:'<span class="mut small">dibuat saat disimpan</span>'}</td><td class="num">${mhsBaru?'':`<button class="btn sm" data-hapus="${esc(m.nim)}">Hapus</button>`}</td></tr>`}).join('')||'<tr><td colspan="4" class="mut">Belum ada mahasiswa. Seret file daftar mahasiswa (PDF absensi SIAKAD atau Excel) di atas.</td></tr>';
 }
-async function simpanMhs(list,btn,ok){const r=await aksi(btn,'dMhs',{mhs:list});if(r){MHS=r.mhs;mhsBaru=null;rMhs();toast(ok);segar(true)}return r}
+async function simpanMhs(list,kelas,btn,ok){const r=await aksi(btn,'dMhs',{mhs:list,kelas});if(r){MHS=r.mhs;kelasMhs=kelas;mhsBaru=null;rMhs();toast(ok);segar(true)}return r}
 $('#bBatalMhs').onclick=()=>{mhsBaru=null;pesan('#mMhs',[]);rMhs()};
-$('#bSimpanMhs').onclick=()=>tanya('Simpan '+mhsBaru.length+' mahasiswa?','Daftar mahasiswa ujian diganti dengan daftar ini. NIM yang sudah ada tetap memakai kode akses lamanya, yang baru dibuatkan kode otomatis. Mahasiswa yang tidak ada di daftar baru tidak bisa masuk.',async()=>{
- if(await simpanMhs(mhsBaru,$('#bSimpanMhs'),'Daftar mahasiswa tersimpan.'))pesan('#mMhs',[['ok','Tersimpan. Kode akses ada di tabel di bawah.']])},{ya:'Simpan'});
+$('#bSimpanMhs').onclick=()=>{
+ const kelas=$('#mNamaKelas').value.trim();
+ if(!kelas)return toast('Isi nama kelasnya dulu, misalnya Farmakologi II - E.');
+ const ada=(MHS||[]).filter(m=>m.kelas===kelas).length;
+ tanya('Simpan '+mhsBaru.length+' mahasiswa ke kelas '+kelas+'?',(ada?'Daftar kelas ini ('+ada+' orang) diganti dengan daftar baru. ':'Kelas baru akan dibuat. ')+'Kelas lain tidak berubah. NIM yang sudah terdaftar tetap memakai kode akses lamanya, yang baru dibuatkan kode otomatis.',async()=>{
+  if(await simpanMhs(mhsBaru,kelas,$('#bSimpanMhs'),'Kelas '+kelas+' tersimpan.'))pesan('#mMhs',[['ok','Tersimpan. Kode akses ada di tabel di bawah.']])},{ya:'Simpan kelas'});
+};
 $('#fTambah').addEventListener('submit',async e=>{
  e.preventDefault();const nim=$('#aNim').value.replace(/\s/g,'').toUpperCase(),nama=$('#aNama').value.trim();
  if(!nimSah(nim)||!nama)return toast('Isi NIM dan nama.');
- if((MHS||[]).some(m=>m.nim===nim))return toast('NIM '+nim+' sudah terdaftar.');
- if(await simpanMhs((MHS||[]).concat([{nim,nama}]),e.submitter,nama+' ditambahkan.')){$('#aNim').value='';$('#aNama').value=''}
+ if(mhsKelas().some(m=>m.nim===nim))return toast('NIM '+nim+' sudah ada di kelas ini.');
+ if(await simpanMhs(mhsKelas().concat([{nim,nama}]),kelasMhs||'',e.submitter,nama+' ditambahkan ke '+namaKelasMhs(kelasMhs)+'.')){$('#aNim').value='';$('#aNama').value=''}
 });
-document.addEventListener('click',e=>{const b=e.target.closest('[data-hapus]');if(!b)return;const m=MHS.find(x=>x.nim===b.dataset.hapus);
- tanya('Hapus '+m.nama+'?','Ia tidak bisa masuk ujian lagi. Kiriman yang sudah ada tetap tercatat di Hasil.',()=>simpanMhs(MHS.filter(x=>x.nim!==m.nim),b,m.nama+' dihapus dari daftar.'),{ya:'Hapus',bahaya:true})});
-$('#bSalinKode').onclick=()=>salin('NIM\tNama\tKode akses\n'+(MHS||[]).map(m=>[m.nim,m.nama,m.kode].join('\t')).join('\n'),'Daftar kode disalin. Tempel di Excel atau Word untuk dicetak.');
-$('#bUnduhKode').onclick=async()=>{if(!MHS||!MHS.length)return toast('Belum ada mahasiswa.');try{await unduhExcel('kode-akses-'+namaFile(CFG.kode)+'.xlsx',['NIM','Nama','Kode akses'],MHS.map(m=>[m.nim,m.nama,m.kode]),[16,36,14])}catch(e){toast('Gagal mengunduh: '+e.message)}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hapus]');if(!b)return;const m=mhsKelas().find(x=>x.nim===b.dataset.hapus);if(!m)return;
+ tanya('Hapus '+m.nama+' dari '+namaKelasMhs(kelasMhs)+'?','Ia tidak bisa masuk ujian kelas ini lagi. Kiriman yang sudah ada tetap tercatat di Hasil.',()=>simpanMhs(mhsKelas().filter(x=>x.nim!==m.nim),kelasMhs,b,m.nama+' dihapus dari daftar.'),{ya:'Hapus',bahaya:true})});
+$('#bHapusKelas').onclick=()=>{const k=kelasMhs,n=mhsKelas().length;
+ tanya('Hapus kelas '+k+'?','Daftar '+n+' mahasiswa kelas ini dihapus. Kelas lain dan hasil ujian yang sudah ada tidak berubah.',async()=>{if(await simpanMhs([],k,$('#bHapusKelas'),'Kelas '+k+' dihapus.')){kelasMhs=null;rMhs()}},{ya:'Hapus kelas',bahaya:true})};
+$('#bSalinKode').onclick=()=>salin('NIM\tNama\tKode akses\n'+mhsKelas().map(m=>[m.nim,m.nama,m.kode].join('\t')).join('\n'),'Daftar kode disalin. Tempel di Excel atau Word untuk dicetak.');
+$('#bUnduhKode').onclick=async()=>{const d=mhsKelas();if(!d.length)return toast('Belum ada mahasiswa di kelas ini.');try{await unduhExcel('kode-akses-'+namaFile(kelasMhs||'tanpa-kelas')+'.xlsx',['NIM','Nama','Kode akses','Kelas'],d.map(m=>[m.nim,m.nama,m.kode,m.kelas]),[16,36,14,28])}catch(e){toast('Gagal mengunduh: '+e.message)}};
 
-/* ---------- soal ---------- */
-let soalBaru=null;
+/* ---------- soal (per bank soal, biasanya satu per mata kuliah) ---------- */
+let soalBaru=null,bankSoal=null;
+function rBankSoal(){
+ const b=daftarBankNama();
+ if(bankSoal===null||!b.includes(bankSoal))bankSoal=CFG&&b.includes(CFG.matkul)?CFG.matkul:(b[0]??'');
+ $('#sBank').innerHTML=b.length?(ST&&ST.bankList||[]).map(x=>`<option value="${esc(x.bank)}"${x.bank===bankSoal?' selected':''}>${esc(namaBank(x.bank))} (${x.n} soal)</option>`).join(''):'<option value="">Belum ada bank soal</option>';
+ $('#bHapusBank').hidden=!b.length||!!soalBaru;
+}
 async function muatSoal(paksa){
+ rBankSoal();
  if(SOAL&&!paksa)return rSoal(soalBaru||SOAL,!!soalBaru);
- $('#hSoal').textContent='Memuat…';const r=await aksi(null,'dSoal');
+ if(!daftarBankNama().length){SOAL=[];return rSoal(soalBaru||SOAL,!!soalBaru)}
+ $('#hSoal').textContent='Memuat…';const r=await aksi(null,'dSoal',{bank:bankSoal});
  if(r){SOAL=r.soal.map(q=>{const opsi={};(q.opsi||[]).forEach(o=>opsi[o.k]=o.t);return {teks:q.teks,opsi,kunci:q.kunci,bobot:q.bobot,gambar:q.gambar||''}});rSoal(soalBaru||SOAL,!!soalBaru)}
 }
+$('#sBank').onchange=e=>{bankSoal=e.target.value;soalBaru=null;SOAL=null;pesan('#mSoal',[]);muatSoal(true)};
 const RX_KUNCI=/^(kunci( jawaban)?|jawaban( benar)?|answer)\s*[:=]\s*(.+)$/i;
 function bacaSoalTeks(t){
  const out=[];let q=null,modeKunci=false;
@@ -543,7 +648,7 @@ function periksa(list){
  msg.push(list.length?['ok',list.length+' soal terbaca: '+pg+' pilihan ganda, '+(list.length-pg)+' isian.']:['no','Tidak ada soal yang terbaca. Pastikan setiap soal diawali nomor, misalnya "1."']);
  if(bermasalah)msg.push(['wn',bermasalah+' soal perlu diperbaiki (ditandai kuning di bawah). Soal itu tidak ikut disimpan.']);
  pesan('#mSoal',msg);
- if(list.length){soalBaru=list;rSoal(list,true)}
+ if(list.length){soalBaru=list;$('#sNamaBank').value=bankSoal||'';rSoal(list,true)}
 }
 zona('#dSoal','#fSoal',async f=>{pesan('#mSoal',[['ok','Membaca '+f.name+' …']]);try{
  if(/\.docx$/i.test(f.name)){await muat('word');const buf=await f.arrayBuffer();let list=bacaSoalTeks((await mammoth.extractRawText({arrayBuffer:buf})).value);if(!list.length||list.every(q=>!Object.keys(q.opsi).length&&!q.kunci))list=bacaSoalHtml((await mammoth.convertToHtml({arrayBuffer:buf})).value);periksa(list)}
@@ -554,35 +659,63 @@ zona('#dSoal','#fSoal',async f=>{pesan('#mSoal',[['ok','Membaca '+f.name+' …']
 $('#bTSoal').onclick=()=>periksa(bacaSoalTeks($('#tSoal').value));
 $('#bSalinFmt').onclick=()=>salin($('#fmtContoh').textContent,'Contoh format disalin.');
 function rSoal(list,pratinjau){
- $('#hSoal').textContent=(pratinjau?'Pratinjau: ':'Bank soal: ')+list.length+' soal';$('#bSimpanSoal').hidden=$('#bBatalSoal').hidden=!pratinjau;
- $('#qList').innerHTML=list.map((q,i)=>{const n=Object.keys(q.opsi);return `<div class="q ${q.masalah?'bad':''}"><p>${i+1}. ${esc(q.teks)}</p>${n.length?`<ol>${n.map(L=>`<li class="${L===q.kunci?'k':''}">${L}. ${esc(q.opsi[L])}</li>`).join('')}</ol>`:`<span class="chip s-selesai">Isian, kunci: ${esc(q.kunci||'-')}</span>`}<div class="row" style="margin-top:8px"><span class="tag mut">${n.length?'Pilihan ganda':'Isian singkat'}${q.bobot>1?', bobot '+q.bobot:''}${q.gambar?', ada gambar':''}</span>${q.masalah?`<span class="chip s-diam">${esc(q.masalah)}</span>`:''}</div></div>`}).join('')||'<p class="mut">Belum ada soal.</p>';
+ $('#hSoal').textContent=pratinjau?'Pratinjau: '+list.length+' soal':'Bank soal: '+list.length+' soal'+(daftarBankNama().length?' ('+namaBank(bankSoal)+')':'');
+ $('#sSimpanKe').hidden=$('#bSimpanSoal').hidden=$('#bBatalSoal').hidden=!pratinjau;
+ $('#bHapusBank').hidden=pratinjau||!daftarBankNama().length;
+ $('#qList').innerHTML=list.map((q,i)=>{const n=Object.keys(q.opsi);return `<div class="q ${q.masalah?'bad':''}"><p>${i+1}. ${esc(q.teks)}</p>${n.length?`<ol>${n.map(L=>`<li class="${L===q.kunci?'k':''}">${L}. ${esc(q.opsi[L])}</li>`).join('')}</ol>`:`<span class="chip s-selesai">Isian, kunci: ${esc(q.kunci||'-')}</span>`}<div class="row" style="margin-top:8px"><span class="tag mut">${n.length?'Pilihan ganda':'Isian singkat'}${q.bobot>1?', bobot '+q.bobot:''}${q.gambar?', ada gambar':''}</span>${q.masalah?`<span class="chip s-diam">${esc(q.masalah)}</span>`:''}</div></div>`}).join('')||'<p class="mut">Belum ada soal. Seret file soal (Word atau Excel) di atas.</p>';
 }
 $('#bBatalSoal').onclick=()=>{soalBaru=null;pesan('#mSoal',[]);rSoal(SOAL||[],false)};
+async function simpanSoal(bank,list,btn,ok){
+ if(btn)btn.disabled=true;
+ const r=await call('dSoal',{bank,soal:list}).catch(e=>{if(!e.diam)toast('Tidak bisa terhubung ke server.');return null});
+ if(btn)btn.disabled=false;
+ if(!r)return null;
+ if(!r.ok){pesan('#mSoal',[['no',r.msg]]);return null}
+ soalBaru=null;SOAL=null;bankSoal=bank;await segar(true);await muatSoal(true);pesan('#mSoal',[['ok',ok]]);return r;
+}
 $('#bSimpanSoal').onclick=()=>{
  const baik=soalBaru.filter(q=>!q.masalah);if(!baik.length)return toast('Belum ada soal yang siap disimpan.');
- tanya('Simpan '+baik.length+' soal?','Bank soal ujian diganti dengan soal-soal ini.'+(baik.length<soalBaru.length?' '+(soalBaru.length-baik.length)+' soal yang bermasalah dilewati.':''),async()=>{
-  const r=await call('dSoal',{soal:baik.map(q=>({teks:q.teks,opsi:q.opsi,kunci:q.kunci,bobot:q.bobot,gambar:q.gambar||''}))}).catch(e=>{if(!e.diam)toast('Tidak bisa terhubung ke server.');return null});
-  if(!r)return;
-  if(!r.ok)return pesan('#mSoal',[['no',r.msg]]);
-  soalBaru=null;SOAL=null;await muatSoal(true);pesan('#mSoal',[['ok','Tersimpan: '+r.jumlah+' soal.']]);segar(true)},{ya:'Simpan'})};
+ const bank=$('#sNamaBank').value.trim();if(!bank)return toast('Isi nama bank soalnya dulu, misalnya Farmakologi II.');
+ const ada=((ST&&ST.bankList||[]).find(b=>b.bank===bank)||{}).n||0;
+ tanya('Simpan '+baik.length+' soal ke bank '+bank+'?',(ada?'Soal di bank ini ('+ada+' soal) diganti dengan soal-soal ini. ':'Bank soal baru akan dibuat. ')+'Bank soal lain tidak berubah.'+(baik.length<soalBaru.length?' '+(soalBaru.length-baik.length)+' soal yang bermasalah dilewati.':''),
+  ()=>simpanSoal(bank,baik.map(q=>({teks:q.teks,opsi:q.opsi,kunci:q.kunci,bobot:q.bobot,gambar:q.gambar||''})),$('#bSimpanSoal'),'Tersimpan: '+baik.length+' soal di bank '+bank+'.'),{ya:'Simpan soal'});
+};
+$('#bHapusBank').onclick=()=>{const b=bankSoal;
+ tanya('Hapus bank soal '+namaBank(b)+'?','Semua soal di bank ini dihapus. Bank soal lain dan hasil ujian yang sudah ada tidak berubah.',()=>simpanSoal(b,[],$('#bHapusBank'),'Bank soal '+namaBank(b)+' dihapus.').then(()=>{bankSoal=null;muatSoal(true)}),{ya:'Hapus bank soal',bahaya:true})};
 
-/* ---------- hasil ---------- */
-async function muatHasil(){$('#hBody').innerHTML='<tr><td colspan="6" class="mut">Memuat…</td></tr>';const r=await aksi($('#bMuatHasil'),'dHasil');if(r){HASIL=r.hasil;rHasil()}}
+/* ---------- hasil dan absensi (per kelas) ---------- */
+let kelasHasil=null,PESERTA=null;
+function rKelasHasil(){
+ const k=daftarKelas();
+ if(kelasHasil===null||!k.concat(['']).includes(kelasHasil))kelasHasil=CFG&&k.includes(CFG.kelas)?CFG.kelas:(k[0]??'');
+ $('#hKelas').innerHTML=opsi(k.concat(['']),kelasHasil,v=>v||'Tanpa kelas');
+}
+async function muatHasil(){rKelasHasil();$('#hBody').innerHTML='<tr><td colspan="6" class="mut">Memuat…</td></tr>';const r=await aksi($('#bMuatHasil'),'dHasil',{kelas:kelasHasil});if(r){HASIL=r.hasil;PESERTA=r.peserta||[];rHasil()}}
 $('#bMuatHasil').onclick=muatHasil;
+$('#hKelas').onchange=e=>{kelasHasil=e.target.value;muatHasil()};
 const berlaku=()=>(HASIL||[]).filter(h=>h.status.indexOf('Dilanjutkan')!==0);
+// Satu baris per peserta kelas (kiriman terakhirnya, atau tidak hadir), ditambah kiriman dari NIM di luar daftar.
+function absensi(){
+ const per={};berlaku().forEach(h=>{if(!per[h.nim]||h.t>per[h.nim].t)per[h.nim]=h});
+ const rows=(PESERTA||[]).map(p=>({nim:p.nim,nama:p.nama,h:per[p.nim]||null}));
+ Object.keys(per).forEach(n=>{if(!rows.some(r=>r.nim===n))rows.push({nim:n,nama:per[n].nama,h:per[n]})});
+ return rows;
+}
 function rHasil(){
- const d=berlaku(),ns=d.map(h=>Number(h.nilai)||0);
- $('#hN').textContent=d.length;$('#hRata').textContent=ns.length?bulat(ns.reduce((a,b)=>a+b,0)/ns.length):0;$('#hTinggi').textContent=ns.length?bulat(Math.max(...ns)):0;$('#hRendah').textContent=ns.length?bulat(Math.min(...ns)):0;
- $('#hBody').innerHTML=(HASIL||[]).slice().sort((a,b)=>(a.status.indexOf('Dilanjutkan')===0)-(b.status.indexOf('Dilanjutkan')===0)||b.nilai-a.nilai).map(h=>{
-  const lanj=h.status.indexOf('Dilanjutkan')===0,oto=/otomatis/i.test(h.status);
-  return `<tr class="${lanj?'redup':''}"><td class="nm"><b>${esc(h.nama)}</b><span>${esc(h.nim)}</span></td><td class="num"><b>${esc(bulat(h.nilai))}</b></td><td class="num">${esc(h.benar)}${h.dijawab?`<span class="mut small"> (${esc(h.dijawab)} dijawab)</span>`:''}</td><td class="num">${esc(h.v)}</td><td><span class="chip ${lanj?'s-belum':oto?'s-otomatis':'s-selesai'}">${esc(h.status||'Selesai')}</span></td><td class="small mut">${esc(h.bukti)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mut">Belum ada kiriman untuk ujian ini.</td></tr>';
+ const rows=absensi(),hadir=rows.filter(r=>r.h),ns=hadir.map(r=>Number(r.h.nilai)||0);
+ $('#hN').textContent=hadir.length;$('#hNLabel').textContent='Hadir dari '+rows.length+' mahasiswa';
+ $('#hRata').textContent=ns.length?bulat(ns.reduce((a,b)=>a+b,0)/ns.length):0;$('#hTinggi').textContent=ns.length?bulat(Math.max(...ns)):0;$('#hRendah').textContent=ns.length?bulat(Math.min(...ns)):0;
+ $('#hBody').innerHTML=rows.map(({nim,nama,h})=>{
+  if(!h)return `<tr class="absen"><td class="nm"><b>${esc(nama)}</b><span>${esc(nim)}</span></td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td><span class="chip s-belum">Tidak hadir</span></td><td></td></tr>`;
+  const oto=/otomatis/i.test(h.status);
+  return `<tr><td class="nm"><b>${esc(nama)}</b><span>${esc(nim)}</span></td><td class="num"><b>${esc(bulat(h.nilai))}</b></td><td class="num">${esc(h.benar)}${h.dijawab?`<span class="mut small"> (${esc(h.dijawab)} dijawab)</span>`:''}</td><td class="num">${esc(h.v)}</td><td><span class="chip ${oto?'s-otomatis':'s-selesai'}">${esc(h.status||'Selesai')}</span></td><td class="small mut">${esc(h.bukti)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mut">Belum ada peserta atau kiriman untuk kelas ini.</td></tr>';
  const bins=[[0,40],[40,55],[55,70],[70,85],[85,101]],c=bins.map(([a,b])=>ns.filter(n=>n>=a&&n<b).length),mx=Math.max(1,...c);
  $('#hist').innerHTML=bins.map(([a,b],i)=>`<div><span>${a} sampai ${Math.min(b,100)}</span><span><i style="width:${c[i]/mx*100}%"></i></span><b class="num">${c[i]}</b></div>`).join('');
 }
-const barisNilai=()=>berlaku().map(h=>[h.nim,h.nama,bulat(h.nilai),h.benar,h.dijawab,h.v,h.status,h.bukti,h.t?new Date(h.t).toLocaleString('id-ID'):''] );
-const JUDUL_NILAI=['NIM','Nama','Nilai','Benar','Dijawab','Pelanggaran','Status','Kode bukti','Waktu kirim'];
-$('#bSalinNilai').onclick=()=>salin([JUDUL_NILAI].concat(barisNilai()).map(r=>r.join('\t')).join('\n'),'Tabel nilai disalin. Tempel di Excel.');
-$('#bUnduh').onclick=async()=>{if(!berlaku().length)return toast('Belum ada kiriman.');try{await unduhExcel('nilai-'+namaFile(CFG.kode)+'.xlsx',JUDUL_NILAI,barisNilai(),[16,32,8,8,10,12,28,18,22])}catch(e){toast('Gagal mengunduh: '+e.message)}};
+const barisNilai=()=>absensi().map(({nim,nama,h},i)=>h?[i+1,nim,nama,'Hadir',bulat(h.nilai),h.benar,h.dijawab,h.v,h.status,h.bukti,h.t?new Date(h.t).toLocaleString('id-ID'):'']:[i+1,nim,nama,'Tidak hadir','','','','','','','']);
+const JUDUL_NILAI=['No','NIM','Nama','Kehadiran','Nilai','Benar','Dijawab','Pelanggaran','Status','Kode bukti','Waktu kirim'];
+$('#bSalinNilai').onclick=()=>salin([JUDUL_NILAI].concat(barisNilai()).map(r=>r.join('\t')).join('\n'),'Tabel nilai dan kehadiran disalin. Tempel di Excel.');
+$('#bUnduh').onclick=async()=>{if(!absensi().length)return toast('Belum ada peserta atau kiriman untuk kelas ini.');try{await unduhExcel('nilai-'+namaFile(kelasHasil||'tanpa-kelas')+'.xlsx',JUDUL_NILAI,barisNilai(),[5,16,32,12,8,8,10,12,28,18,22])}catch(e){toast('Gagal mengunduh: '+e.message)}};
 $('#bMirip').onclick=async()=>{
  $('#mirip').innerHTML='<p class="mut small">Membandingkan jawaban…</p>';const r=await aksi($('#bMirip'),'dMirip');
  if(!r){$('#mirip').innerHTML='';return}

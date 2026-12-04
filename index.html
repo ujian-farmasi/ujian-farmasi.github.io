@@ -497,7 +497,8 @@ button,input{font-family:inherit}
         lerr('');
         S.nim = nim; S.kode = kode; S.token = tok; S.info = r;
         $('#cNama').textContent = r.nama; $('#cNim').textContent = r.nim;
-        $('#cKuis').textContent = [r.kuis, r.matkul, r.kelas].filter(Boolean).join(', ');
+        var kls = r.kelas || '', mk = r.matkul && kls.toLowerCase().indexOf(String(r.matkul).toLowerCase()) === 0 ? '' : r.matkul;
+        $('#cKuis').textContent = [r.kuis, mk, kls].filter(Boolean).join(', ');
         $('#cWaktu').textContent = r.jumlah + ' soal, waktu ' + r.durasi + ' menit';
         $('#cAturan').textContent = 'Keluar dari halaman, layar terbagi, jendela mengambang, panel notifikasi, dan aplikasi lain tercatat. ' +
           (r.abaikan ? r.abaikan + ' detik atau lebih dihitung pelanggaran, keluar sebentar dihitung setiap ' + (r.singkat || 3) + ' kali. ' : '') +
