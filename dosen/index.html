@@ -220,7 +220,7 @@ pre.fmt{background:var(--card);border:1px solid var(--line);border-radius:14px;p
       <div class="panel" style="margin-top:16px">
         <div class="row" style="justify-content:space-between"><h2 id="hMhs">Mahasiswa terdaftar</h2>
           <div class="row"><button class="btn sm" type="button" id="bSalinKode">Salin daftar kode</button><button class="btn sm" type="button" id="bUnduhKode">Unduh daftar kode (Excel)</button><button class="btn sm" type="button" id="bBatalMhs" hidden>Batal</button><button class="btn sm pri" type="button" id="bSimpanMhs" hidden>Simpan ke ujian</button></div></div>
-        <form class="row" id="fTambah" style="margin-top:12px"><input class="inp" id="aNim" inputmode="numeric" placeholder="NIM" style="width:160px;height:38px;font-size:14px" aria-label="NIM"><input class="inp" id="aNama" placeholder="Nama" style="flex:1;min-width:160px;height:38px;font-size:14px" aria-label="Nama"><button class="btn sm" type="submit">Tambah satu mahasiswa</button></form>
+        <form class="row" id="fTambah" style="margin-top:12px"><input class="inp" id="aNim" autocapitalize="characters" placeholder="NIM" style="width:160px;height:38px;font-size:14px" aria-label="NIM"><input class="inp" id="aNama" placeholder="Nama" style="flex:1;min-width:160px;height:38px;font-size:14px" aria-label="Nama"><button class="btn sm" type="submit">Tambah satu mahasiswa</button></form>
         <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>NIM</th><th>Nama</th><th>Kode akses</th><th></th></tr></thead><tbody id="mBody"></tbody></table></div>
       </div>
     </section>
@@ -457,12 +457,14 @@ const namaFile=s=>String(s).replace(/[^A-Za-z0-9-]+/g,'-');
 let mhsBaru=null;
 async function muatMhs(paksa){if(MHS&&!paksa)return rMhs();$('#hMhs').textContent='Memuat…';const r=await aksi(null,'dMhs');if(r){MHS=r.mhs;rMhs()}}
 const RX_NIM=/^(nim|npm|no\.? ?induk|nomor induk)/i;
+// NIM boleh berisi huruf (contoh O1A125201), minimal ada satu angka.
+const nimSah=n=>/^[A-Z0-9][A-Z0-9.\-\/]{2,24}$/.test(n)&&/\d/.test(n);
 function bacaMhs(rows){
  const h=rows.findIndex(r=>r.some(c=>RX_NIM.test(String(c).trim()))&&r.some(c=>/nama/i.test(String(c))));
  let iN=0,iM=1,iK=-1;
  if(h>=0){iN=rows[h].findIndex(c=>RX_NIM.test(String(c).trim()));iM=rows[h].findIndex(c=>/nama/i.test(String(c)));iK=rows[h].findIndex(c=>/^kode( akses)?$/i.test(String(c).trim()))}
  const out=[],lihat={},msg=[];let ganda=0,kosong=0;
- rows.slice(h+1).forEach(r=>{const nim=String(r[iN]||'').replace(/\.0+$/,'').replace(/\s/g,''),nama=String(r[iM]||'').trim();if(!nim&&!nama)return;if(!/^\d{5,20}$/.test(nim)||!nama){kosong++;return}if(lihat[nim]){ganda++;return}lihat[nim]=1;out.push({nim,nama,kode:iK>=0?String(r[iK]||'').trim().toUpperCase():''})});
+ rows.slice(h+1).forEach(r=>{const nim=String(r[iN]||'').replace(/\.0+$/,'').replace(/\s/g,'').toUpperCase(),nama=String(r[iM]||'').trim();if(!nim&&!nama)return;if(!nimSah(nim)||!nama){kosong++;return}const kn=nim.replace(/O/g,'0');if(lihat[kn]){ganda++;return}lihat[kn]=1;out.push({nim,nama,kode:iK>=0?String(r[iK]||'').trim().toUpperCase():''})});
  msg.push(out.length?['ok',out.length+' mahasiswa terbaca'+(h>=0?' (kolom "'+rows[h][iN]+'" dan "'+rows[h][iM]+'")':'')+'. Periksa daftarnya, lalu tekan Simpan ke ujian.']:['no','Tidak ada mahasiswa yang terbaca. Pastikan ada kolom NIM dan Nama.']);
  if(ganda)msg.push(['wn',ganda+' NIM ganda dilewati.']);if(kosong)msg.push(['wn',kosong+' baris dilewati karena NIM atau nama tidak lengkap.']);
  pesan('#mMhs',msg);if(out.length){mhsBaru=out;rMhs()}
@@ -480,8 +482,8 @@ $('#bBatalMhs').onclick=()=>{mhsBaru=null;pesan('#mMhs',[]);rMhs()};
 $('#bSimpanMhs').onclick=()=>tanya('Simpan '+mhsBaru.length+' mahasiswa?','Daftar mahasiswa ujian diganti dengan daftar ini. NIM yang sudah ada tetap memakai kode akses lamanya, yang baru dibuatkan kode otomatis. Mahasiswa yang tidak ada di daftar baru tidak bisa masuk.',async()=>{
  if(await simpanMhs(mhsBaru,$('#bSimpanMhs'),'Daftar mahasiswa tersimpan.'))pesan('#mMhs',[['ok','Tersimpan. Kode akses ada di tabel di bawah.']])},{ya:'Simpan'});
 $('#fTambah').addEventListener('submit',async e=>{
- e.preventDefault();const nim=$('#aNim').value.replace(/\s/g,''),nama=$('#aNama').value.trim();
- if(!/^\d{5,20}$/.test(nim)||!nama)return toast('Isi NIM (angka) dan nama.');
+ e.preventDefault();const nim=$('#aNim').value.replace(/\s/g,'').toUpperCase(),nama=$('#aNama').value.trim();
+ if(!nimSah(nim)||!nama)return toast('Isi NIM dan nama.');
  if((MHS||[]).some(m=>m.nim===nim))return toast('NIM '+nim+' sudah terdaftar.');
  if(await simpanMhs((MHS||[]).concat([{nim,nama}]),e.submitter,nama+' ditambahkan.')){$('#aNim').value='';$('#aNama').value=''}
 });
