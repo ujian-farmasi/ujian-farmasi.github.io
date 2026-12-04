@@ -174,7 +174,7 @@ tr.absen td{color:var(--mut)}
       </div>
       <div class="watch">
         <div class="panel">
-          <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Daftar mahasiswa</h2><div class="row"><input class="inp cari" id="pCari" type="search" placeholder="Cari nama atau NIM" aria-label="Cari nama atau NIM"><span class="mut small" id="pUpd"></span></div></div>
+          <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 id="pJudul">Daftar mahasiswa</h2><div class="row"><input class="inp cari" id="pCari" type="search" placeholder="Cari nama atau NIM" aria-label="Cari nama atau NIM"><span class="mut small" id="pUpd"></span></div></div>
           <div class="scroll"><table class="stack"><thead><tr><th>Mahasiswa</th><th>Status</th><th>Dijawab</th><th class="num">Sisa</th><th>Pelanggaran</th><th class="num">Aktif</th><th></th></tr></thead><tbody id="pBody"></tbody></table></div>
         </div>
         <div class="panel">
@@ -187,11 +187,12 @@ tr.absen td{color:var(--mut)}
     <!-- PENGATURAN -->
     <section id="p-kuis" hidden>
       <form class="panel" id="fKuis">
-        <h2>Pengaturan ujian</h2>
-        <p class="mut small">Berlaku untuk semua kelas. Kelas dan soal dipilih saat membuka ujian (bagian atas halaman).</p>
+        <div class="pilihkls" id="kBankBaris" hidden><label for="kBank">Pengaturan untuk soal</label><select class="inp" id="kBank"></select></div>
+        <h2 id="kJudul">Pengaturan ujian</h2>
+        <p class="mut small">Setiap bank soal (mata kuliah) punya pengaturannya sendiri, dan dipakai otomatis saat ujian dengan soal itu dibuka. Token berlaku untuk semua ujian.</p>
         <div class="grid2" style="margin-top:14px">
           <div class="fld"><label for="kNama">Nama ujian</label><input class="inp" id="kNama" maxlength="100" placeholder="Misalnya UTS Farmakologi"></div>
-          <div class="fld"><label for="kToken">Token sesi (diumumkan saat ujian mulai)</label><div class="row"><input class="inp" id="kToken" style="flex:1" maxlength="20" autocapitalize="characters"><button class="btn" type="button" id="kAcak">Acak</button></div></div>
+          <div class="fld"><label for="kToken">Token sesi (sama untuk semua ujian, diumumkan saat ujian mulai)</label><div class="row"><input class="inp" id="kToken" style="flex:1" maxlength="20" autocapitalize="characters"><button class="btn" type="button" id="kAcak">Acak</button></div></div>
           <div class="fld"><label for="kDur">Durasi (menit)</label><input class="inp" id="kDur" type="number" min="1" max="600"></div>
           <div class="fld"><label for="kJml">Jumlah soal per mahasiswa</label><input class="inp" id="kJml" type="number" min="0" placeholder="Kosongkan untuk semua soal"></div>
           <div class="fld"><label for="kBatas">Batas pelanggaran sebelum terkirim otomatis</label><input class="inp" id="kBatas" type="number" min="1" max="50"></div>
@@ -402,7 +403,8 @@ document.addEventListener('click',e=>{
  if(!daftarBankNama().length)return toast('Soal masih kosong. Isi soal dulu di menu Soal.');
  const k=pilihKelas||'',n=(ST.kelasList.find(x=>x.kelas===k)||{}).n||0;
  if(!n&&k)return toast('Kelas ini belum punya mahasiswa. Isi dulu di menu Mahasiswa.');
- tanya('Buka ujian '+namaKelas(k)+'?','Soal: '+namaBank(pilihBank)+'. '+(k?'Hanya mahasiswa kelas ini yang bisa masuk. ':'Semua mahasiswa di daftar bisa masuk. ')+'Mereka masuk dengan NIM, kode akses, dan token '+CFG.token+'. Umumkan tokennya saat ujian dimulai.',async()=>{
+ const bc=(ST.bankList||[]).find(x=>x.bank===pilihBank)||{};
+ tanya('Buka ujian '+namaKelas(k)+'?','Soal: '+namaBank(pilihBank)+(bc.durasi?' ('+(bc.nama?bc.nama+', ':'')+bc.durasi+' menit, '+(bc.jumlah&&bc.jumlah<bc.n?bc.jumlah+' dari '+bc.n:bc.n)+' soal)':'')+'. Pengaturannya bisa diubah di menu Pengaturan. '+(k?'Hanya mahasiswa kelas ini yang bisa masuk. ':'Semua mahasiswa di daftar bisa masuk. ')+'Mereka masuk dengan NIM, kode akses, dan token '+CFG.token+'. Umumkan tokennya saat ujian dimulai.',async()=>{
   const r=await aksi(b,'dBuka',{kelas:k,bank:pilihBank});if(r){toast('Ujian '+namaKelas(r.kelas)+' dibuka.');tandaTop='';segar(true)}},{ya:'Buka ujian'});
 });
 
@@ -427,6 +429,7 @@ function rPantau(){
  $('#sKerja').textContent=h.kerja;$('#sSelesai').textContent=h.selesai;$('#sBelum').textContent=h.belum;$('#sAt').textContent=h.perlu;
  $('#nbAt').hidden=!h.perlu;$('#nbAt').textContent=h.perlu;
  $('#pUpd').textContent='Diperbarui '+new Date(ST.now).toLocaleTimeString('id-ID');
+ $('#pJudul').textContent=(CFG.buka?'Sedang ujian: ':'Ujian terakhir: ')+namaKelas(CFG.kelas);
  const rows=ST.rows.filter(r=>!q||r.nama.toLowerCase().includes(q)||r.nim.includes(q));
  $('#pBody').innerHTML=rows.map(r=>{
   const diam=r.st==='kerja'&&r.diam>90,st=diam?['s-diam','Tidak aktif']:STATUS[r.st];
@@ -453,21 +456,38 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- pengaturan ---------- */
-function isiKuis(){
- const c=CFG;$('#kNama').value=c.nama||'';$('#kToken').value=c.token||'';
+// Pengaturan per bank soal: setiap mata kuliah bisa punya durasi, jumlah soal, dan aturan sendiri.
+let bankKuis=null;
+function isiForm(c){
+ $('#kNama').value=c.nama||'';$('#kToken').value=c.token||'';
  $('#kDur').value=c.durasi;$('#kJml').value=c.jumlah||'';$('#kBatas').value=c.batas;$('#kAbai').value=c.abaikan;
  $('#kAcakSoal').checked=c.acakSoal;$('#kAcakOpsi').checked=c.acakOpsi;$('#kExambro').checked=c.exambro;$('#kNilai').checked=c.tampilNilai;
- $('#lMhs').textContent=new URL('../',location.href).href;
 }
+async function isiKuis(){
+ $('#lMhs').textContent=new URL('../',location.href).href;
+ const b=daftarBankNama();
+ if(bankKuis===null||!b.includes(bankKuis))bankKuis=CFG&&b.includes(CFG.matkul)?CFG.matkul:(b[0]??null);
+ $('#kBankBaris').hidden=!b.length;
+ $('#kBank').innerHTML=opsi(b,bankKuis,namaBank);
+ $('#kJudul').textContent=b.length?'Pengaturan ujian: '+namaBank(bankKuis):'Pengaturan ujian';
+ isiForm(CFG);
+ if(!b.length)return;
+ // Selama pengaturan bank soal ini dimuat, tombol simpan dikunci supaya isian lama tidak ikut tersimpan.
+ const tombol=$('#bSimpanKuis');tombol.disabled=true;
+ try{const r=await aksi(null,'dCfg',{bank:bankKuis});if(r)isiForm(r.cfg)}finally{tombol.disabled=false}
+}
+$('#kBank').onchange=e=>{bankKuis=e.target.value;isiKuis()};
 $('#kAcak').onclick=()=>{$('#kToken').value=kodeAcak(5)};
 $('#bSalinLink').onclick=()=>salin($('#lMhs').textContent,'Link ujian disalin.');
 $('#fKuis').addEventListener('submit',async e=>{
  e.preventDefault();
+ if($('#bSimpanKuis').disabled)return toast('Tunggu sebentar, pengaturan sedang dimuat.');
  const cfg={nama:$('#kNama').value,token:$('#kToken').value,
   durasi:$('#kDur').value,jumlah:$('#kJml').value,batas:$('#kBatas').value,abaikan:$('#kAbai').value,
   acakSoal:$('#kAcakSoal').checked,acakOpsi:$('#kAcakOpsi').checked,exambro:$('#kExambro').checked,tampilNilai:$('#kNilai').checked};
- const r=await aksi($('#bSimpanKuis'),'dCfg',{cfg});
- if(r){CFG=r.cfg;rTop();isiKuis();toast('Pengaturan tersimpan.');segar(true)}
+ const r=await aksi($('#bSimpanKuis'),'dCfg',bankKuis===null?{cfg}:{cfg,bank:bankKuis});
+ if(r&&ST&&bankKuis!==null){const x=(ST.bankList||[]).find(b=>b.bank===bankKuis);if(x)Object.assign(x,{durasi:r.cfg.durasi,jumlah:r.cfg.jumlah,nama:r.cfg.nama})}
+ if(r){isiForm(r.cfg);toast(bankKuis===null?'Pengaturan tersimpan.':'Pengaturan untuk soal '+namaBank(bankKuis)+' tersimpan.');tandaTop='';segar(true)}
 });
 
 /* ---------- pustaka pembaca file, dimuat hanya saat dibutuhkan ---------- */
