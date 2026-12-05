@@ -221,7 +221,7 @@ tr.absen td{color:var(--mut)}
         <p class="mut small">Seret <b>PDF absensi dari SIAKAD</b> (nama mata kuliah dan kelasnya terbaca otomatis), atau file Excel/CSV dengan kolom NIM dan Nama. Kode akses dibuat otomatis. Kelas lain tidak berubah.</p>
         <p class="small unduh">Belum punya file? Unduh <a href="../template/template-mahasiswa.xlsx" download>template Excel daftar mahasiswa</a></p>
         <label class="drop" id="dMhs" style="margin-top:12px"><input type="file" id="fMhs" accept=".pdf,.xlsx,.xls,.csv"><b>Seret file ke sini</b><span class="mut small">atau ketuk untuk memilih file (.pdf, .xlsx, .xls, .csv)</span></label>
-        <details style="margin-top:12px"><summary class="mut small">Atau tempel langsung dari Excel</summary><textarea class="inp" id="tMhs" style="margin-top:8px" placeholder="NIM&#9;Nama&#10;O1A125201&#9;Siti Aminah"></textarea><button class="btn sm" type="button" id="bTMhs" style="margin-top:8px">Baca tempelan</button></details>
+        <details style="margin-top:12px"><summary class="mut small">Atau tempel langsung dari Excel</summary><textarea class="inp" id="tMhs" style="margin-top:8px" placeholder="NIM&#9;Nama&#10;O1A129901&#9;Siti Aminah"></textarea><button class="btn sm" type="button" id="bTMhs" style="margin-top:8px">Baca tempelan</button></details>
         <ul class="msgs" id="mMhs"></ul>
         <div class="simpanke" id="mSimpanKe" hidden><label for="mNamaKelas">Simpan sebagai kelas</label><input class="inp" id="mNamaKelas" maxlength="80" placeholder="Misalnya Farmakologi II - E"></div>
       </div>
@@ -593,7 +593,7 @@ const kelasDaftarMhs=()=>[...new Set((MHS||[]).map(m=>m.kelas))].sort((a,b)=>(a=
 const mhsKelas=()=>(MHS||[]).filter(m=>m.kelas===kelasMhs);
 async function muatMhs(paksa){if(MHS&&!paksa)return rMhs();$('#hMhs').textContent='Memuat…';const r=await aksi(null,'dMhs');if(r){MHS=r.mhs;rMhs()}}
 const RX_NIM=/^(nim|npm|no\.? ?induk|nomor induk)/i;
-// NIM boleh berisi huruf (contoh O1A125201), minimal ada satu angka.
+// NIM boleh berisi huruf (contoh O1A129901), minimal ada satu angka.
 const nimSah=n=>/^[A-Z0-9][A-Z0-9.\-\/]{2,24}$/.test(n)&&/\d/.test(n);
 function bacaMhs(rows,kelasTerbaca){
  const h=rows.findIndex(r=>r.some(c=>RX_NIM.test(String(c).trim()))&&r.some(c=>/nama/i.test(String(c))));
