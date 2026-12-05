@@ -371,7 +371,7 @@ button,input{font-family:inherit}
       go();
     });
   }
-  function ident() { return { nim: S.nim, sid: S.sid }; }
+  function ident() { return { nim: S.nim, sid: S.sid, ujian: S.ujian }; } // ujian: kode ujian yang dimasuki (beberapa ujian bisa berjalan bersamaan)
 
   /* ---------- Tampilan umum ---------- */
   function show(v) {
@@ -495,7 +495,7 @@ button,input{font-family:inherit}
         b.disabled = false; b.textContent = 'Masuk';
         if (!r.ok) return lerr(r.msg);
         lerr('');
-        S.nim = nim; S.kode = kode; S.token = tok; S.info = r;
+        S.nim = nim; S.kode = kode; S.token = tok; S.info = r; S.ujian = r.kuisKode;
         $('#cNama').textContent = r.nama; $('#cNim').textContent = r.nim;
         var kls = r.kelas || '', mk = r.matkul && kls.toLowerCase().indexOf(String(r.matkul).toLowerCase()) === 0 ? '' : r.matkul;
         $('#cKuis').textContent = [r.kuis, mk, kls].filter(Boolean).join(', ');
@@ -514,7 +514,7 @@ button,input{font-family:inherit}
   $('#agree').onchange = function (e) { $('#start').disabled = !e.target.checked; };
   $('#start').onclick = function () {
     var b = $('#start'); b.disabled = true; b.textContent = 'Menyiapkan soal…'; $('#cerr').textContent = '';
-    retry('start', { nim: S.nim, kode: S.kode, token: S.token, ua: navigator.userAgent }, 5, function () { $('#cerr').textContent = 'Server sibuk, mencoba lagi…'; })
+    retry('start', { nim: S.nim, kode: S.kode, token: S.token, ujian: S.ujian, ua: navigator.userAgent }, 5, function () { $('#cerr').textContent = 'Server sibuk, mencoba lagi…'; })
       .then(function (r) {
         b.disabled = false; b.textContent = S.info.lanjut ? 'Lanjutkan kuis' : 'Mulai kuis';
         if (!r.ok) { if (r.code === 'SELESAI') return msg('Sudah dikirim', r.msg); $('#cerr').textContent = r.msg; return; }
