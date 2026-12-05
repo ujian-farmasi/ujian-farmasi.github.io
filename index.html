@@ -179,21 +179,21 @@ button,input{font-family:inherit}
 .app[data-anim=on] .top::after,.app[data-anim=on] .dock::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,var(--spec),transparent);pointer-events:none;animation:kilau 1.2s var(--ease) .35s 1 both}
 .app[data-anim=on] .timer.bump{animation:denyut .5s var(--ease)}
 .app[data-anim=on] form.goyang{animation:goyang .45s var(--ease)}
-.app[data-anim=on] #v-done:not([hidden]) .okc{animation:cincin .4s var(--spring) both}
-.app[data-anim=on] #v-done:not([hidden]) .okc path{stroke-dasharray:24;animation:garis .5s var(--ease) .25s both}
-.okc{overflow:visible}
-.konfeti{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:3px;pointer-events:none;opacity:0}
-.app[data-anim=on] .konfeti{animation:konfeti .95s cubic-bezier(.15,.7,.3,1) .3s both}
-/* Logo cair di halaman masuk: mengapung, gumpalan berubah bentuk, bisa digeser dan memantul seperti jeli */
-.logo{position:relative;width:124px;height:124px;margin:0 auto 6px;display:grid;place-items:center;perspective:420px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
-.logo .blob{position:absolute;inset:10px;background:linear-gradient(135deg,var(--acc),#9b7be8 55%,#45c29c);opacity:.5;border-radius:42% 58% 63% 37%/45% 41% 59% 55%}
-.logo .mark{margin:0;transition:transform .55s var(--spring)}
-.app[data-anim=on] .logo .blob{animation:cair 10s ease-in-out infinite}
-.app[data-anim=on] .logo .mark{animation:apung 3.4s ease-in-out infinite}
-.app[data-anim=on] .logo .mark.jeli{animation:jeli .65s var(--ease),apung 3.4s ease-in-out infinite}
+.app[data-anim=on] #v-done:not([hidden]) .okc{animation:cincin .4s var(--spring) .7s both}
+.app[data-anim=on] #v-done:not([hidden]) .okc path{stroke-dasharray:24;animation:garis .5s var(--ease) .95s both}
+.okc{overflow:visible;position:relative;z-index:1;cursor:pointer}
+.pop{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2}
+/* Molekul paracetamol 3D di halaman masuk: bisa diputar dengan jari, diketuk untuk "meledak" lalu menyatu lagi */
+.logo{position:relative;width:170px;height:150px;margin:0 auto 4px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.logo canvas{display:block;width:100%;height:100%}
+/* Labu berisi cairan saat mengirim; kalau animasi mati, putaran biasa tetap tampil sebagai tanda sedang bekerja */
+.labu{display:block;width:96px;height:112px;margin:0 auto 10px}
+.app[data-anim=on] #sBusy .spin{display:none}
+.app[data-anim=off] #sBusy .labu{display:none}
 .app[data-anim=on] #v-login:not([hidden])>*{animation:masuk .45s var(--ease) both}
 .app[data-anim=on] #v-login:not([hidden])>:nth-child(2){animation-delay:.06s}.app[data-anim=on] #v-login:not([hidden])>:nth-child(3){animation-delay:.12s}.app[data-anim=on] #v-login:not([hidden])>:nth-child(4){animation-delay:.18s}.app[data-anim=on] #v-login:not([hidden])>:nth-child(n+5){animation-delay:.24s}
 .app[data-anim=off] *:not(.spin),.app[data-anim=off] *::before,.app[data-anim=off] *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.app #sBusy .labu{display:none!important}.app #sBusy .spin{display:block!important}}
 @media(prefers-reduced-motion:reduce){.app *:not(.spin),.app *::before,.app *::after{animation:none!important;transition:none!important}.spin{animation-duration:3s}}
 </style>
 </head>
@@ -201,7 +201,7 @@ button,input{font-family:inherit}
 <div class="app" id="app" data-t="light" data-glass="full" data-fs="1" data-anim="on">
 
   <section class="view center" id="v-login">
-    <div class="logo" id="logo" aria-hidden="true"><div class="blob"></div><div class="glass mark"><i data-i="doc" data-s="30"></i></div></div>
+    <div class="logo" id="logo" aria-hidden="true"><canvas></canvas></div>
     <h1 id="lJudul">Ujian Farmasi</h1>
     <p class="sub" id="lSub">Masuk dengan NIM dan kode akses dari dosen.</p>
     <div class="pilih" id="pilih" hidden>
@@ -275,6 +275,7 @@ button,input{font-family:inherit}
     <p class="sub" id="dTime"></p>
     <div class="glass rc"><span>Kode bukti</span><b id="dCode"></b><div class="nilai" id="dNilaiBox" hidden><span>Nilai</span><b id="dNilai"></b></div></div>
     <p class="foot">Catat kode ini. Kalau ada kendala, tunjukkan ke dosen sebagai bukti jawabanmu sudah diterima.</p>
+    <canvas class="pop" aria-hidden="true"></canvas>
   </section>
 
   <section class="view center" id="v-msg" hidden>
@@ -313,7 +314,7 @@ button,input{font-family:inherit}
   </div></div>
 
   <div class="scrim mid" id="sBusy"><div class="glass dlg" role="alertdialog" aria-labelledby="bT">
-    <div class="spin"></div>
+    <canvas class="labu" aria-hidden="true"></canvas><div class="spin"></div>
     <h2 id="bT">Mengirim jawaban</h2>
     <p id="bTx">Jangan tutup aplikasi.</p>
   </div></div>
@@ -377,8 +378,9 @@ button,input{font-family:inherit}
   function show(v) {
     if (v === 'soal' && S.view !== 'soal') S.layarCek = false; // layar terbagi yang sudah ada sebelum soal tampil tidak dihitung
     ['login', 'cek', 'soal', 'done', 'msg'].forEach(function (k) { $('#v-' + k).hidden = k !== v; }); S.view = v;
+    if (Farmasi) Farmasi.lihat(v);
   }
-  function open(id, on) { $(id).classList.toggle('on', on); }
+  function open(id, on) { $(id).classList.toggle('on', on); if (id === '#sBusy' && Farmasi) Farmasi.sibuk(on); }
   function closeAll() { ['#sNo', '#sSum', '#sWarn', '#sZoom'].forEach(function (id) { open(id, false); }); $('#pop').hidden = true; }
   var toastT = 0;
   function toast(t) { var el = $('#toast'); el.innerHTML = svg('clock', 18) + '<span>' + esc(t) + '</span>'; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, 3000); }
@@ -425,46 +427,257 @@ button,input{font-family:inherit}
       if (p < 1) requestAnimationFrame(f);
     })();
   }
-  // Logo cair: geser dengan jari untuk memiringkan, lepas atau ketuk untuk efek jeli.
-  (function () {
-    var logo = $('#logo'), mark = logo.querySelector('.mark'), blob = logo.querySelector('.blob');
-    var tekan = false, raf = 0;
-    function batas(v) { return Math.max(-1, Math.min(1, v)); }
-    function miring(x, y) {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(function () {
-        mark.style.transform = 'rotateY(' + (x * 20) + 'deg) rotateX(' + (-y * 20) + 'deg)';
-        blob.style.translate = (-x * 12) + 'px ' + (-y * 12) + 'px';
-      });
+  /* ---------- Animasi farmasi (canvas, tanpa library) ----------
+     Molekul paracetamol 3D di halaman masuk, labu berisi cairan saat mengirim, dan kapsul meletus setelah terkirim.
+     Satu putaran requestAnimationFrame yang hanya jalan selama ada yang perlu digerakkan; tidak pernah jalan di halaman soal. */
+  var Farmasi = (function () {
+    var RINGAN = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+    var DPR = Math.min(RINGAN ? 1.25 : 2, window.devicePixelRatio || 1);
+    var kurang = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    function hidup() { return animOn() && !kurang.matches; }
+    function gelap() { return app.dataset.t === 'dark'; }
+    function ease(t) { t = Math.min(1, Math.max(0, t)); return 1 - Math.pow(1 - t, 3); }
+    function siapkan(cv) {
+      var r = cv.getBoundingClientRect(); if (!r.width || !r.height) return null;
+      cv.width = Math.round(r.width * DPR); cv.height = Math.round(r.height * DPR);
+      var g = cv.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      return { g: g, w: r.width, h: r.height };
     }
-    function posisi(e, k) {
-      var r = logo.getBoundingClientRect();
-      miring(batas((e.clientX - r.left - r.width / 2) / (r.width / 2)) * k, batas((e.clientY - r.top - r.height / 2) / (r.height / 2)) * k);
+    var adegan = [], raf = 0, lalu = 0;
+    function putar(now) {
+      raf = 0;
+      var dt = Math.min(0.05, (now - lalu) / 1000 || 0.016); lalu = now;
+      var lanjut = false;
+      if (!document.hidden) adegan.forEach(function (a) { if (a.jalan) { a.gambar(dt); if (a.jalan) lanjut = true; } });
+      if (lanjut) raf = requestAnimationFrame(putar);
     }
-    function lepas() {
-      if (!tekan) return;
-      tekan = false; cancelAnimationFrame(raf);
-      mark.style.transition = ''; mark.style.transform = ''; blob.style.translate = '';
-      if (animOn()) ulangAnim(mark, 'jeli');
-    }
-    if (!window.PointerEvent || !window.requestAnimationFrame) return;
-    logo.addEventListener('pointerdown', function (e) {
-      if (!animOn()) return;
-      tekan = true; try { logo.setPointerCapture(e.pointerId); } catch (x) {}
-      mark.style.transition = 'transform .08s linear'; posisi(e, 1);
-    });
-    logo.addEventListener('pointermove', function (e) { if (tekan) posisi(e, 1); });
-    logo.addEventListener('pointerup', lepas);
-    logo.addEventListener('pointercancel', lepas);
-    // HP dimiringkan: logo ikut miring (Android). Di iPhone butuh izin, jadi dilewati.
-    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
-      window.addEventListener('deviceorientation', function (e) {
-        if (S.view !== 'login' || tekan || !animOn() || e.gamma == null) return;
-        mark.style.transition = 'transform .3s ease-out';
-        miring(batas(e.gamma / 35) * 0.6, batas((e.beta - 50) / 35) * 0.6);
-      });
-    }
+    function mulai() { if (!raf && window.requestAnimationFrame) { lalu = performance.now(); raf = requestAnimationFrame(putar); } }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) mulai(); });
+
+    /* 1. Molekul paracetamol (koordinat kira-kira, angstrom) */
+    var mol = (function () {
+      var cv = document.querySelector('#logo canvas');
+      var A = [['C',0,1.4,0],['C',1.21,.7,0],['C',1.21,-.7,0],['C',0,-1.4,0],['C',-1.21,-.7,0],['C',-1.21,.7,0],
+        ['O',0,2.76,0],['H',.9,3.15,0],['H',2.15,1.24,0],['H',2.15,-1.24,0],['H',-2.15,-1.24,0],['H',-2.15,1.24,0],
+        ['N',0,-2.8,0],['H',-.9,-3.25,0],['C',1.2,-3.5,0],['O',2.3,-2.95,0],['C',1.2,-5,0],['H',2.2,-5.4,0],['H',.7,-5.4,.87],['H',.7,-5.4,-.87]];
+      var B = [[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,0,1],[0,6,1],[6,7,1],[1,8,1],[2,9,1],[4,10,1],[5,11,1],
+        [3,12,1],[12,13,1],[12,14,1],[14,15,2],[14,16,1],[16,17,1],[16,18,1],[16,19,1]];
+      var R = { C: .44, O: .42, N: .42, H: .25 }, mx = 0, my = 0;
+      A.forEach(function (a) { mx += a[1] / A.length; my += a[2] / A.length; });
+      var atom = A.map(function (a) { return { u: a[0], p: [a[1] - mx, a[2] - my, a[3]], dari: [0, 0, 0], arah: [0, 0, 0] }; });
+      var c = null, t = 1, yaw = .4, vyaw = .5, pitch = -.25, pt = -.25, miringX = 0, miringY = 0, letus = 0, seret = null, awal = null, geser = false, warna;
+      function acak() { var a = Math.random() * 6.283, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u); return [s * Math.cos(a), s * Math.sin(a), u]; }
+      function warnai() {
+        var d = gelap();
+        warna = { C: d ? ['#c3ccd8', '#7d8896', '#3f4752'] : ['#8d97a5', '#46505c', '#1f252d'], O: ['#ff8f86', '#e0483e', '#8f2019'], N: ['#9dbbff', '#3b6fe0', '#1d3f99'],
+          H: d ? ['#ffffff', '#dfe5ee', '#9aa4b2'] : ['#ffffff', '#eef2f6', '#aeb8c4'], ikatan: d ? 'rgba(200,210,225,' : 'rgba(70,80,95,' };
+      }
+      var self = {
+        jalan: false,
+        mulai: function (rakit) {
+          c = siapkan(cv); if (!c) return; warnai();
+          if (rakit && hidup()) { t = 0; atom.forEach(function (a) { var d = acak(), k = 7 + Math.random() * 3; a.dari = [d[0] * k, d[1] * k, d[2] * k]; }); }
+          else if (!hidup()) t = 1;
+          self.jalan = hidup(); self.gambar(0); mulai();
+        },
+        henti: function () { self.jalan = false; },
+        gambar: function (dt) {
+          if (!c) return;
+          var g = c.g, w = c.w, h = c.h, gerak = hidup();
+          if (gerak) {
+            t = Math.min(1, t + dt / 1.7);
+            if (!seret) { vyaw += (.45 - vyaw) * Math.min(1, dt * 1.2); pitch += (pt + miringY - pitch) * Math.min(1, dt * 2); }
+            yaw += vyaw * dt; letus *= Math.exp(-dt * 2.6);
+          } else { t = 1; letus = 0; }
+          var te = ease(t), S = Math.min(w, h) / 10.4, D = 14, cx = w / 2, cy = h / 2;
+          var Y = yaw + miringX, cy1 = Math.cos(Y), sy1 = Math.sin(Y), cp = Math.cos(pitch), sp = Math.sin(pitch);
+          var P = atom.map(function (a) {
+            var x = a.p[0], y = a.p[1], z = a.p[2];
+            if (te < 1) { x = a.dari[0] + (x - a.dari[0]) * te; y = a.dari[1] + (y - a.dari[1]) * te; z = a.dari[2] + (z - a.dari[2]) * te; }
+            if (letus > .01) { x += a.arah[0] * letus * 2.2; y += a.arah[1] * letus * 2.2; z += a.arah[2] * letus * 2.2; }
+            var x1 = x * cy1 + z * sy1, z1 = -x * sy1 + z * cy1, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, f = D / (D - z2);
+            return { x: cx + x1 * S * f, y: cy - y2 * S * f, z: z2, f: f };
+          });
+          g.clearRect(0, 0, w, h);
+          var daftar = B.map(function (b) { return { z: (P[b[0]].z + P[b[1]].z) / 2 - .01, b: b }; })
+            .concat(atom.map(function (a, i) { return { z: P[i].z, a: i }; }));
+          daftar.sort(function (p, q) { return p.z - q.z; });
+          var muncul = Math.max(0, (te - .55) / .45);
+          daftar.forEach(function (it) {
+            if (it.b) {
+              if (!muncul) return;
+              var a = P[it.b[0]], b = P[it.b[1]], lw = .13 * S * (a.f + b.f) / 2, kab = Math.min(1, .55 + .45 * (it.z + 6) / 12);
+              g.strokeStyle = warna.ikatan + (kab * muncul).toFixed(3) + ')'; g.lineWidth = lw; g.lineCap = 'round';
+              var dx = b.x - a.x, dy = b.y - a.y, L = Math.sqrt(dx * dx + dy * dy) || 1, ox = -dy / L * lw * .9, oy = dx / L * lw * .9;
+              (it.b[2] === 2 ? [-1, 1] : [0]).forEach(function (o) { g.beginPath(); g.moveTo(a.x + ox * o, a.y + oy * o); g.lineTo(b.x + ox * o, b.y + oy * o); g.stroke(); });
+            } else {
+              var at = atom[it.a], p = P[it.a], r = R[at.u] * S * p.f, k = warna[at.u];
+              var gr = g.createRadialGradient(p.x - r * .38, p.y - r * .42, r * .08, p.x, p.y, r);
+              gr.addColorStop(0, k[0]); gr.addColorStop(.55, k[1]); gr.addColorStop(1, k[2]);
+              g.globalAlpha = Math.min(1, .45 + .55 * (p.z + 6) / 10);
+              g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 6.283); g.fill(); g.globalAlpha = 1;
+            }
+          });
+        }
+      };
+      if (window.PointerEvent) {
+        cv.addEventListener('pointerdown', function (e) {
+          if (!hidup()) return;
+          try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+          seret = { x: e.clientX, y: e.clientY, t: performance.now() }; awal = { x: e.clientX, y: e.clientY }; geser = false;
+        });
+        cv.addEventListener('pointermove', function (e) {
+          if (!seret) return;
+          var now = performance.now(), dx = e.clientX - seret.x, dy = e.clientY - seret.y, d = Math.max(.008, (now - seret.t) / 1000);
+          if (Math.abs(e.clientX - awal.x) + Math.abs(e.clientY - awal.y) > 6) geser = true;
+          yaw += dx * .012; pitch = Math.max(-1.2, Math.min(1.2, pitch + dy * .01)); vyaw = dx * .012 / d;
+          seret = { x: e.clientX, y: e.clientY, t: now };
+        });
+        var lepas = function () {
+          if (!seret) return;
+          seret = null; vyaw = Math.max(-8, Math.min(8, vyaw)); pt = Math.max(-.6, Math.min(.3, pitch));
+          if (!geser) { atom.forEach(function (a) { a.arah = acak(); }); letus = 1; }
+        };
+        cv.addEventListener('pointerup', lepas); cv.addEventListener('pointercancel', lepas);
+      }
+      // HP dimiringkan: molekul ikut berputar sedikit (Android). Di iPhone butuh izin, jadi dilewati.
+      if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+        window.addEventListener('deviceorientation', function (e) {
+          if (!self.jalan || e.gamma == null) return;
+          miringX = Math.max(-1, Math.min(1, e.gamma / 35)) * .5; miringY = Math.max(-1, Math.min(1, (e.beta - 50) / 35)) * .3;
+        });
+      }
+      return self;
+    })();
+
+    /* 2. Labu Erlenmeyer: cairan berayun dan naik selama menunggu */
+    var labu = (function () {
+      var cv = document.querySelector('#sBusy canvas');
+      var c = null, th = 0, om = 0, thLalu = 0, waktu = 0, isi = 0, buih = [], N = 28, X0 = -80, X1 = 80, warna;
+      var tinggi = new Float32Array(N), laju = new Float32Array(N);
+      function bentuk(g) { g.beginPath(); g.moveTo(-15, -112); g.lineTo(-15, -46); g.lineTo(-64, 52); g.quadraticCurveTo(-72, 68, -54, 68);
+        g.lineTo(54, 68); g.quadraticCurveTo(72, 68, 64, 52); g.lineTo(15, -46); g.lineTo(15, -112); }
+      var self = {
+        jalan: false,
+        mulai: function () {
+          c = siapkan(cv); if (!c) return;
+          var d = gelap();
+          warna = { kaca: d ? 'rgba(230,236,245,.6)' : 'rgba(27,32,39,.55)', atas: d ? '#8fb0ff' : '#6f95ea', bawah: d ? '#2f56c4' : '#2a58c8', garis: d ? 'rgba(230,236,245,.35)' : 'rgba(27,32,39,.3)' };
+          waktu = 0; th = 0; om = 0; thLalu = 0; buih = []; for (var i = 0; i < N; i++) { tinggi[i] = 0; laju[i] = 0; }
+          self.jalan = hidup(); self.gambar(0); mulai();
+        },
+        henti: function () { self.jalan = false; },
+        gambar: function (dt) {
+          if (!c) return;
+          var g = c.g, w = c.w, h = c.h, i, x;
+          if (hidup()) {
+            waktu += dt;
+            var siklus = waktu % 4.6; isi = siklus < 3.6 ? ease(siklus / 3.6) : 1;
+            var target = .12 * Math.sin(waktu * 1.4);
+            om += ((target - th) * 38 - om * 5.5) * dt; th += om * dt;
+            var alpha = (th - thLalu) / Math.max(dt, .001); thLalu = th;
+            for (i = 0; i < N; i++) { x = X0 + (X1 - X0) * i / (N - 1); laju[i] += -alpha * x * .9 * dt; }
+            for (var k = 0; k < 2; k++) for (i = 0; i < N; i++) {
+              var kiri = tinggi[Math.max(0, i - 1)], kanan = tinggi[Math.min(N - 1, i + 1)];
+              laju[i] += ((kiri + kanan - 2 * tinggi[i]) * 140 - tinggi[i] * 6 - laju[i] * 2.4) * dt / 2; tinggi[i] += laju[i] * dt / 2;
+            }
+            if (Math.random() < dt * 4 && isi > .15) buih.push({ x: -40 + Math.random() * 80, y: 64, r: 1.5 + Math.random() * 2.5, v: 30 + Math.random() * 40 });
+          } else { isi = .6; th = 0; }
+          var s = Math.min(w / 160, h / 190), cx = w / 2, cy = h / 2 + 18 * s, muka = 66 - isi * 150;
+          g.clearRect(0, 0, w, h);
+          g.save(); g.translate(cx, cy); g.scale(s, s);
+          g.save(); g.rotate(th); bentuk(g); g.closePath(); g.clip(); g.rotate(-th);
+          if (isi > .01) {
+            var gr = g.createLinearGradient(0, muka - 10, 0, 90); gr.addColorStop(0, warna.atas); gr.addColorStop(1, warna.bawah);
+            g.fillStyle = gr; g.globalAlpha = .88; g.beginPath(); g.moveTo(-130, 140);
+            for (i = 0; i < N; i++) { x = X0 + (X1 - X0) * i / (N - 1); g.lineTo(i === 0 ? -130 : i === N - 1 ? 130 : x, muka + tinggi[i] + Math.sin(waktu * 3 + i * .7) * 1.2); }
+            g.lineTo(130, 140); g.closePath(); g.fill(); g.globalAlpha = 1;
+            g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.beginPath();
+            for (i = 0; i < N; i++) { x = X0 + (X1 - X0) * i / (N - 1); var y = muka + tinggi[i] + Math.sin(waktu * 3 + i * .7) * 1.2; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+            g.stroke(); g.fillStyle = 'rgba(255,255,255,.7)';
+            buih = buih.filter(function (b) { b.y -= b.v * dt; b.x += Math.sin(b.y * .1) * .3; if (b.y < muka + 4) return false; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 6.283); g.fill(); return true; });
+          }
+          g.restore();
+          g.save(); g.rotate(th);
+          g.strokeStyle = warna.kaca; g.lineWidth = 3; g.lineJoin = 'round'; g.lineCap = 'round'; bentuk(g); g.stroke();
+          g.beginPath(); g.moveTo(-22, -112); g.lineTo(22, -112); g.stroke();
+          g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(-24, -28); g.lineTo(-48, 22); g.stroke();
+          g.strokeStyle = warna.garis; g.lineWidth = 2; [0, 20, 40].forEach(function (y) { g.beginPath(); g.moveTo(34 + y * .5, y); g.lineTo(46 + y * .5, y); g.stroke(); });
+          g.restore(); g.restore();
+        }
+      };
+      return self;
+    })();
+
+    /* 3. Kapsul meletus jadi kapsul dan tablet mini, sekali jalan (sekitar 3 detik) */
+    var letup = (function () {
+      var cv = document.querySelector('#v-done canvas.pop'), okc = document.querySelector('#v-done .okc');
+      var c = null, waktu = 0, keping = [], pecah = false, pusat = { x: 0, y: 0 };
+      var WARNA = ['#3466d6', '#e0483e', '#2f9e6a', '#c98a12', '#7c9ef0'];
+      function kapsul(g, x, y, rot, pjg, lbr, w1, w2) {
+        var r = lbr / 2, sp = pjg / 2;
+        g.save(); g.translate(x, y); g.rotate(rot);
+        g.fillStyle = w1; g.beginPath(); g.moveTo(0, -r); g.lineTo(-sp + r, -r); g.arc(-sp + r, 0, r, -1.5708, 1.5708, true); g.lineTo(0, r); g.closePath(); g.fill();
+        g.fillStyle = w2; g.beginPath(); g.moveTo(0, -r); g.lineTo(sp - r, -r); g.arc(sp - r, 0, r, -1.5708, 1.5708); g.lineTo(0, r); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(-sp + r * .8, -r * .55, pjg - r * 1.6, r * .3);
+        g.restore();
+      }
+      var self = {
+        jalan: false,
+        mulai: function () {
+          keping = []; pecah = false; waktu = 0;
+          if (!hidup()) { self.jalan = false; return; }
+          c = siapkan(cv); if (!c) return;
+          var a = okc.getBoundingClientRect(), b = cv.getBoundingClientRect();
+          pusat = { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2 };
+          self.jalan = true; mulai();
+        },
+        henti: function () { self.jalan = false; if (c) c.g.clearRect(0, 0, c.w, c.h); },
+        gambar: function (dt) {
+          if (!c) return;
+          var g = c.g; g.clearRect(0, 0, c.w, c.h);
+          waktu += dt;
+          if (!pecah) {
+            var getar = waktu > .25 ? Math.sin(waktu * 60) * Math.min(1, (waktu - .25) * 3) * .12 : 0;
+            kapsul(g, pusat.x, pusat.y, -.6 + getar, 84, 34, '#3466d6', '#f4f7fb');
+            if (waktu > .7) {
+              pecah = true;
+              var n = RINGAN ? 32 : 48;
+              for (var i = 0; i < n; i++) {
+                var sud = -Math.PI / 2 + (Math.random() - .5) * 2.6, v = 220 + Math.random() * 300, j = Math.random();
+                keping.push({ x: pusat.x, y: pusat.y, vx: Math.cos(sud) * v, vy: Math.sin(sud) * v, r: Math.random() * 6.28, vr: (Math.random() - .5) * 12,
+                  jenis: j < .5 ? 'kap' : j < .8 ? 'tab' : 'butir', w1: WARNA[i % WARNA.length], umur: 0, uk: .7 + Math.random() * .6 });
+              }
+            }
+          }
+          keping.forEach(function (k) {
+            k.umur += dt; k.vy += 620 * dt; k.vx *= Math.exp(-dt * .8); k.x += k.vx * dt; k.y += k.vy * dt; k.r += k.vr * dt;
+            g.globalAlpha = Math.max(0, 1 - Math.max(0, k.umur - 1.5) / .8);
+            if (k.jenis === 'kap') kapsul(g, k.x, k.y, k.r, 22 * k.uk, 9 * k.uk, k.w1, '#f4f7fb');
+            else if (k.jenis === 'tab') {
+              g.save(); g.translate(k.x, k.y); g.scale(1, Math.abs(Math.cos(k.r)) * .7 + .3); g.fillStyle = '#f7f9fc'; g.beginPath(); g.arc(0, 0, 6 * k.uk, 0, 6.283); g.fill();
+              g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-4 * k.uk, 0); g.lineTo(4 * k.uk, 0); g.stroke(); g.restore();
+            } else { g.fillStyle = k.w1; g.beginPath(); g.arc(k.x, k.y, 3 * k.uk, 0, 6.283); g.fill(); }
+          });
+          g.globalAlpha = 1;
+          keping = keping.filter(function (k) { return k.umur < 2.3 && k.y < c.h + 40; });
+          if (pecah && !keping.length) self.henti();
+        }
+      };
+      okc.addEventListener('click', function () { if (S.view === 'done') self.mulai(); });
+      return self;
+    })();
+
+    adegan.push(mol, labu, letup);
+    return {
+      // Dipanggil setiap kali tampilan berganti: molekul hanya hidup di halaman masuk.
+      lihat: function (v) { if (v === 'login') mol.mulai(!mol.sudah); else mol.henti(); mol.sudah = true; if (v !== 'done') letup.henti(); },
+      sibuk: function (on) { if (on) labu.mulai(); else labu.henti(); },
+      letus: function () { letup.mulai(); },
+      ulang: function () { if (S.view === 'login') mol.mulai(false); }
+    };
   })();
+  Farmasi.lihat(S.view || 'login');
   /* ---------- Pilih peran: Mahasiswa atau Dosen ---------- */
   // Di Exambro (WebView Android), lewat link Google, atau link berakhiran #mahasiswa: langsung ke halaman masuk mahasiswa.
   var DI_WV = /; wv\)/.test(navigator.userAgent);
@@ -831,21 +1044,7 @@ button,input{font-family:inherit}
     $('#dCode').textContent = r.bukti || '-';
     var ada = r.nilai !== null && r.nilai !== undefined;
     $('#dNilaiBox').hidden = !ada; if (ada) $('#dNilai').textContent = r.nilai;
-    // Konfeti kecil sekali jalan, 16 keping, hanya transform dan opacity.
-    var okc = $('.okc');
-    Array.prototype.forEach.call(okc.querySelectorAll('.konfeti'), function (x) { x.remove(); });
-    if (animOn()) {
-      var warna = ['var(--acc)', 'var(--amb)', 'var(--grn)', '#b48cf0', '#f27aa0'];
-      for (var i = 0; i < 16; i++) {
-        var s = document.createElement('span'), sudut = Math.PI * 2 * i / 16 + Math.random() * 0.4, jarak = 70 + Math.random() * 60;
-        s.className = 'konfeti'; s.style.background = warna[i % warna.length];
-        s.style.setProperty('--dx', Math.cos(sudut) * jarak + 'px');
-        s.style.setProperty('--dy', Math.sin(sudut) * jarak - 20 + 'px');
-        s.style.setProperty('--r', Math.floor(Math.random() * 360) + 'deg');
-        okc.appendChild(s);
-      }
-    }
-    show('done');
+    show('done'); Farmasi.letus();
     // Memastikan hasil yang mengantre segera ditulis ke Sheet dosen.
     setTimeout(function () { call('flush').catch(function () {}); }, 3000 + Math.random() * 5000);
   }
@@ -853,8 +1052,9 @@ button,input{font-family:inherit}
   /* ---------- Ukuran huruf dan tema ---------- */
   $('#aa').onclick = function () { var p = $('#pop'); p.hidden = !p.hidden; $('#aa').setAttribute('aria-expanded', !p.hidden); };
   $('#segFs').onclick = function (e) { var b = e.target.closest('button'); if (b) { pref.fs = +b.dataset.fs; applyPref(); } };
-  $('#segT').onclick = function (e) { var b = e.target.closest('button'); if (b) { pref.t = b.dataset.t; applyPref(); } };
-  $('#segA').onclick = function (e) { var b = e.target.closest('button'); if (b) { pref.anim = b.dataset.a; applyPref(); } };
+  $('#segT').onclick = function (e) { var b = e.target.closest('button'); if (b) { pref.t = b.dataset.t; applyPref(); Farmasi.ulang(); } };
+  $('#segA').onclick = function (e) { var b = e.target.closest('button'); if (b) { pref.anim = b.dataset.a; applyPref(); Farmasi.ulang(); } };
+  window.addEventListener('resize', function () { Farmasi.ulang(); });
   document.addEventListener('click', function (e) { if (!$('#pop').hidden && !e.target.closest('#pop') && !e.target.closest('#aa')) $('#pop').hidden = true; });
 })();
 </script>
