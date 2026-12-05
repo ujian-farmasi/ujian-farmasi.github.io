@@ -193,7 +193,7 @@ tr.absen td{color:var(--mut)}
         <h2 id="kJudul">Pengaturan ujian</h2>
         <p class="mut small">Setiap bank soal (mata kuliah) punya pengaturannya sendiri, dan dipakai otomatis saat ujian dengan soal itu dibuka. Token berlaku untuk semua ujian.</p>
         <div class="grid2" style="margin-top:14px">
-          <div class="fld"><label for="kNama">Nama ujian</label><input class="inp" id="kNama" maxlength="100" placeholder="Misalnya UTS Farmakologi"></div>
+          <div class="fld"><label for="kNama">Nama ujian</label><input class="inp" id="kNama" maxlength="100" placeholder="Kosongkan: sama dengan nama mata kuliah"></div>
           <div class="fld"><label for="kToken">Token sesi (sama untuk semua ujian, diumumkan saat ujian mulai)</label><div class="row"><input class="inp" id="kToken" style="flex:1" maxlength="20" autocapitalize="characters"><button class="btn" type="button" id="kAcak">Acak</button></div></div>
           <div class="fld"><label for="kDur">Durasi (menit)</label><input class="inp" id="kDur" type="number" min="1" max="600"></div>
           <div class="fld"><label for="kJml">Jumlah soal per mahasiswa</label><input class="inp" id="kJml" type="number" min="0" placeholder="Kosongkan untuk semua soal"></div>
@@ -256,7 +256,7 @@ Kunci: 0,5</pre>
         </details>
         <details style="margin-top:8px"><summary class="mut small">Atau tempel teks soal</summary><textarea class="inp" id="tSoal" style="margin-top:8px"></textarea><button class="btn sm" type="button" id="bTSoal" style="margin-top:8px">Baca tempelan</button></details>
         <ul class="msgs" id="mSoal"></ul>
-        <div class="simpanke" id="sSimpanKe" hidden><label for="sNamaBank">Simpan ke bank soal</label><input class="inp" id="sNamaBank" maxlength="80" placeholder="Nama mata kuliah, misalnya Farmakologi II"></div>
+        <div class="simpanke" id="sSimpanKe" hidden><label for="sNamaBank">Simpan ke bank soal</label><input class="inp" id="sNamaBank" maxlength="80" list="dlMatkul" placeholder="Nama mata kuliah, misalnya Farmakologi II"><datalist id="dlMatkul"></datalist></div>
       </div>
       <div class="panel" style="margin-top:16px">
         <div class="pilihkls"><label for="sBank">Bank soal</label><select class="inp" id="sBank"></select><button class="btn sm" type="button" id="bHapusBank" hidden>Hapus bank soal ini</button></div>
@@ -375,6 +375,8 @@ const daftarKelas=()=>(ST?ST.kelasList:[]).filter(k=>k.kelas).map(k=>k.kelas);
 const daftarBankNama=()=>(ST?ST.bankList:[]).map(b=>b.bank);
 const berjalan=()=>(ST&&ST.ujian)||[];
 // Bank soal yang cocok dengan nama kelas, misalnya kelas "Farmakologi II - E" memakai bank "Farmakologi II".
+// Nama mata kuliah yang sudah dikenal: dari nama kelas ("Farmakologi II - E" -> "Farmakologi II") dan bank soal yang ada.
+const matkulDikenal=()=>[...new Set(daftarKelas().map(k=>k.replace(/\s+-\s+[^-]+$/,'').trim()).concat(daftarBankNama()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 const bankUntuk=k=>daftarBankNama().filter(b=>b&&k.toLowerCase().startsWith(b.toLowerCase())).sort((a,b)=>b.length-a.length)[0];
 let pilihKelas=null,pilihBank=null,tandaTop='',pantauKode=null;
 function opsi(list,pilih,nama){return list.map(v=>`<option value="${esc(v)}"${v===pilih?' selected':''}>${esc(nama(v))}</option>`).join('')}
@@ -529,7 +531,7 @@ async function barisPdf(f){
  for(let p=1;p<=pdf.numPages;p++){
   const isi=await (await pdf.getPage(p)).getTextContent(),grup=[];
   isi.items.forEach(it=>{const s=it.str.trim();if(!s)return;const x=it.transform[4],y=it.transform[5];let g=grup.find(g=>Math.abs(g.y-y)<=3);if(!g)grup.push(g={y,isi:[]});g.isi.push({x,s,w:it.width||0})});
-  grup.sort((a,b)=>b.y-a.y).forEach(g=>baris.push(g.isi.sort((a,b)=>a.x-b.x)));
+  grup.sort((a,b)=>b.y-a.y).forEach(g=>{const r=g.isi.sort((a,b)=>a.x-b.x);r.y=g.y;r.p=p;baris.push(r)});
  }
  return baris;
 }
@@ -547,15 +549,39 @@ function bacaPdfSiakad(baris){
  const hi=baris.findIndex(b=>b.some(t=>/^NIM$/i.test(t.s))&&b.some(t=>/^Nama/i.test(t.s)));
  const kol=hi<0?null:{nim:baris[hi].find(t=>/^NIM$/i.test(t.s)).x,nama:baris[hi].find(t=>/^Nama/i.test(t.s)).x,prodi:(baris[hi].find(t=>/^(Prodi|Program)/i.test(t.s))||{}).x};
  const rows=[['NIM','Nama']];
+ const posNim=b=>b.findIndex(t=>nimSah(t.s.toUpperCase().replace(/\s/g,''))&&(!kol||Math.abs(t.x-kol.nim)<100));
+ const gabung=sel=>{let s='',akhir=null;sel.forEach(t=>{s+=(akhir!==null&&t.x-akhir>0.5?' ':'')+t.s;akhir=t.x+t.w});return s.trim()};
+ // Batas kolom Nama diambil dari isi tabel (judul kolom SIAKAD rata tengah, jadi posisinya tidak bisa dipakai):
+ // kiri = ujung kanan sel NIM, kanan = awal kolom Prodi, yaitu posisi sel yang muncul di hampir setiap baris
+ // di sebelah kanan judul Nama (posisi paling kiri yang muncul di sedikitnya separuh baris).
+ let kiri=0,kanan;
+ if(kol){
+  const xs={},ujung=[];
+  baris.forEach((b,bi)=>{if(bi<=hi)return;const i=posNim(b);if(i<0)return;ujung.push(b[i].x+b[i].w);
+   b.slice(i+1).forEach(t=>{if(t.x>kol.nama){const k=Math.round(t.x/3);xs[k]=(xs[k]||0)+1}})});
+  const tetap=Object.keys(xs).filter(k=>xs[k]>=Math.max(2,ujung.length/2)).map(Number);
+  if(ujung.length){kiri=Math.min(...ujung);if(tetap.length)kanan=Math.min(...tetap)*3}
+ }
+ const diNama=t=>kanan!==undefined&&t.x>=kiri-2&&t.x<kanan-3;
  baris.forEach((b,bi)=>{
   if(bi<=hi)return;
-  const i=b.findIndex(t=>nimSah(t.s.toUpperCase().replace(/\s/g,''))&&(!kol||Math.abs(t.x-kol.nim)<100));
-  if(i<0||!b[i+1])return;
-  // Nama = sel tepat setelah NIM. Kalau PDF memecah nama jadi beberapa potong yang berdempetan,
-  // potongan itu digabung; sel berikutnya (Prodi) dipisahkan jarak yang lebar.
-  let nama=b[i+1].s,akhir=b[i+1].x+b[i+1].w;
-  for(let j=i+2;j<b.length&&b[j].x-akhir<6;j++){nama+=(b[j].x-akhir>0.5?' ':'')+b[j].s;akhir=b[j].x+b[j].w}
-  rows.push([b[i].s.replace(/\s/g,''),nama.trim()]);
+  const i=posNim(b);
+  if(i<0)return;
+  let tengah;
+  if(kanan!==undefined)tengah=gabung(b.slice(i+1).filter(diNama));
+  else if(b[i+1]){
+   // Nama = sel tepat setelah NIM. Kalau PDF memecah nama jadi beberapa potong yang berdempetan,
+   // potongan itu digabung; sel berikutnya (Prodi) dipisahkan jarak yang lebar.
+   let akhir=b[i+1].x+b[i+1].w;tengah=b[i+1].s;
+   for(let j=i+2;j<b.length&&b[j].x-akhir<6;j++){tengah+=(b[j].x-akhir>0.5?' ':'')+b[j].s;akhir=b[j].x+b[j].w}
+  }
+  // Nama panjang terlipat jadi beberapa baris: potongannya ada tepat di atas dan di bawah baris NIM,
+  // di halaman yang sama, tanpa NIM sendiri, seluruhnya di kolom Nama, dan lebih dekat ke NIM ini
+  // daripada ke NIM mahasiswa sebelah (o = baris di seberang potongan itu).
+  const lipatan=(c,o)=>c&&c!==baris[hi]&&c.p===b.p&&Math.abs(c.y-b.y)<9&&posNim(c)<0&&c.length&&c.every(diNama)
+   &&!(o&&o.p===c.p&&posNim(o)>=0&&Math.abs(o.y-c.y)<Math.abs(b.y-c.y))?gabung(c):'';
+  const nama=[lipatan(baris[bi-1],baris[bi-2]),tengah,lipatan(baris[bi+1],baris[bi+2])].filter(Boolean).join(' ');
+  rows.push([b[i].s.replace(/\s/g,''),nama]); // nama kosong dilaporkan sebagai baris yang dilewati
  });
  return {kelas,rows};
 }
@@ -683,6 +709,7 @@ function periksa(list){
  pesan('#mSoal',msg);
  if(list.length){soalBaru=list;$('#sNamaBank').value=bankSoal||'';rSoal(list,true)}
 }
+$('#sNamaBank').onfocus=()=>{$('#dlMatkul').innerHTML=matkulDikenal().map(v=>`<option value="${esc(v)}">`).join('')};
 zona('#dSoal','#fSoal',async f=>{pesan('#mSoal',[['ok','Membaca '+f.name+' …']]);try{
  if(/\.docx$/i.test(f.name)){await muat('word');const buf=await f.arrayBuffer();let list=bacaSoalTeks((await mammoth.extractRawText({arrayBuffer:buf})).value);if(!list.length||list.every(q=>!Object.keys(q.opsi).length&&!q.kunci))list=bacaSoalHtml((await mammoth.convertToHtml({arrayBuffer:buf})).value);periksa(list)}
  else if(/\.doc$/i.test(f.name))pesan('#mSoal',[['no','File .doc lama belum bisa dibaca. Buka di Word, lalu simpan sebagai .docx.']]);
