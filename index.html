@@ -902,6 +902,10 @@ button,input{font-family:inherit}
      Selama itu soal ditutup, dan kejadiannya dicatat dengan aturan yang sama seperti keluar halaman. */
   var UA = navigator.userAgent;
   var LAYAR_SENTUH = /Android|iPhone|iPad|iPod/i.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh|Linux/.test(UA) && !/CrOS|Windows/.test(UA));
+  // iPhone tidak punya layar terbagi atau jendela mengambang untuk browser, jadi di sana pemeriksaan ukuran
+  // jendela hanya bisa salah tangkap (uji coba 9 Des: tiga "layar terbagi" palsu di iPhone). Keluar ke aplikasi
+  // lain tetap terdeteksi lewat visibilitychange dan blur. iPad tetap diperiksa karena punya Split View.
+  var IPHONE = /iPhone|iPod/.test(UA);
   var lepas = null;
   // Di laptop juga berlaku (jendela dibagi dua dengan aplikasi lain). Jendela yang sudah kecil sebelum
   // soal tampil tidak dihitung, hanya diminta diperbesar; yang mengecilkan di tengah ujian dihitung.
@@ -910,6 +914,7 @@ button,input{font-family:inherit}
     // ikut mengecilkan ukuran jendela yang dilaporkan browser, sehingga dulu dikira layar terbagi.
     // Zoom sudah dimatikan lewat meta viewport; ini untuk HP yang memaksa zoom lewat pengaturan aksesibilitas.
     if (window.visualViewport && window.visualViewport.scale > 1.05) return false;
+    if (IPHONE) return false;
     var sw = (LAYAR_SENTUH ? screen.width : screen.availWidth) || screen.width || 0;
     var sh = (LAYAR_SENTUH ? screen.height : screen.availHeight) || screen.height || 0;
     var w = window.outerWidth || 0, h = window.outerHeight || 0;
