@@ -399,9 +399,31 @@ function rTop(){
 }
 document.addEventListener('change',e=>{
  // Mengganti pilihan kelas atau soal langsung memperbarui Pantau (selama belum ada ujian berjalan).
- if(e.target.id==='uKelas'){pilihKelas=e.target.value;pilihBank=bankUntuk(pilihKelas)||pilihBank;tandaTop='';rTop();segar(true)}
- if(e.target.id==='uBank'){pilihBank=e.target.value;tandaTop='';segar(true)}
+ if(e.target.id==='uKelas'){pilihKelas=e.target.value;pilihBank=bankUntuk(pilihKelas)||pilihBank;tandaTop='';rTop();pratinjauCepat()}
+ if(e.target.id==='uBank'){pilihBank=e.target.value;tandaTop='';pratinjauCepat()}
 });
+// Pratinjau tanpa menunggu server (server butuh 4 sampai 5 detik): daftar peserta kelas yang dipilih langsung
+// disusun dari daftar mahasiswa yang sudah dimuat. Server tetap ditanya di belakang untuk memastikan.
+// Kalau kelas dan soal itu sudah diujikan hari ini, hasilnya hanya ada di server, jadi tunggu jawabannya.
+function pratinjauCepat(){
+ if(berjalan().length)return; // Pantau sedang menampilkan ujian yang berjalan; pilihan di atas untuk "Buka juga"
+ urutan++;sedang=false; // jawaban server untuk pilihan sebelumnya diabaikan
+ const k=pilihKelas||'',b=pilihBank||'',hari=new Date().toDateString();
+ const tadi=((ST&&ST.riwayat)||[]).some(u=>u.kelas===k&&u.bank===b&&u.dibuka&&new Date(u.dibuka).toDateString()===hari);
+ if(!tadi&&MHS&&ST&&ST.pantau){
+  const per={};MHS.forEach(m=>{if(m.kelas&&k&&m.kelas!==k)return;if(!per[m.nim]||m.kelas)per[m.nim]=m}); // sama seperti server
+  const rows=Object.values(per).map(m=>({nim:m.nim,nama:m.nama,st:'belum',urut:2})).sort((x,y)=>String(x.nama).localeCompare(String(y.nama)));
+  ST=Object.assign({},ST,{pratinjau:true,rows,hitung:{kerja:0,selesai:0,belum:rows.length,perlu:0},
+   pantau:Object.assign({},ST.pantau,{kelas:k,matkul:b,buka:false,kode:'~pratinjau'})});
+  if(halNow==='pantau')rPantau();
+ }else if(halNow==='pantau'){
+  $('#pJudul').textContent=(tadi?'Ujian terakhir: ':'Belum dibuka: ')+namaKelas(k)+(b?' ('+namaBank(b)+')':'');
+  $('#pBody').innerHTML='<tr><td colspan="7" class="mut">Memuat…</td></tr>';
+ }
+ segar(true);
+}
+// Daftar mahasiswa dimuat sekali di belakang layar setelah masuk, supaya pratinjau di atas bisa seketika.
+async function muatMhsDiam(){if(MHS)return;try{const r=await call('dMhs');if(r&&r.ok&&!MHS)MHS=r.mhs}catch(e){}}
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-tutup]');
  if(t){
@@ -796,6 +818,7 @@ function masukApp(){
  let h='pantau';try{h=sessionStorage.getItem('dosen_hal')||h}catch(e){}
  buka(HAL.some(([k])=>k===h)?h:'pantau');
  segar(true);
+ setTimeout(muatMhsDiam,1500); // setelah Pantau pertama, supaya tidak berebut dengan muatan awal
 }
 (async()=>{
  if(!API_URL){layar('login');lerr('Halaman ini belum tersambung ke server. Buka lewat link ujian yang resmi.');return}
