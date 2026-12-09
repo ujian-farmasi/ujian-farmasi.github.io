@@ -2,13 +2,16 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ujian Farmasi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
+/* Ketuk dua kali tidak memperbesar halaman (iPhone mengabaikan user-scalable=no). Gulir tetap bisa.
+   Zoom tidak dibutuhkan: ukuran huruf diatur lewat tombol Aa. */
+html{touch-action:manipulation}
 body{font:15px/1.5 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%}
 button,input{font-family:inherit}
 [hidden]{display:none!important}
@@ -215,7 +218,7 @@ button,input{font-family:inherit}
       <p class="err" id="lerr" role="alert"></p>
       <button class="pbtn" type="submit" id="bLogin">Masuk</button>
     </form>
-    <p class="foot" id="lFoot">Nyalakan mode Jangan Ganggu sebelum mulai.</p>
+    <p class="foot" id="lFoot">Atur HP ke mode tenang atau Jangan Ganggu sebelum mulai.</p>
     <p class="foot" id="kePilih" hidden><button class="lnk" type="button">Kembali ke pilihan masuk</button></p>
   </section>
 
@@ -230,8 +233,9 @@ button,input{font-family:inherit}
     <div class="glass panel mt">
       <ul class="rl">
         <li><i data-i="clock" data-s="18"></i><span id="cWaktu"></span></li>
-        <li><i data-i="grid" data-s="18"></i>Bisa lompat ke nomor mana saja</li>
+        <li><i data-i="grid" data-s="18"></i>Soal dapat dikerjakan secara tidak berurutan (acak)</li>
         <li><i data-i="check" data-s="18"></i>Jawaban tersimpan otomatis</li>
+        <li><i data-i="moon" data-s="18"></i>HP harap dalam mode tenang atau Jangan Ganggu, supaya notifikasi tidak membuat soal tertutup</li>
         <li><i data-i="alert" data-s="18"></i><span id="cAturan"></span></li>
       </ul>
       <label class="agree"><input type="checkbox" id="agree">Saya sudah membaca aturan</label>
@@ -339,7 +343,8 @@ button,input{font-family:inherit}
     l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>',
     flag: '<path d="M5 21V4h12l-2.5 4L17 12H5"/>', check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
     alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
-    doc: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/>'
+    doc: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
   };
   function svg(k, s) { s = s || 20; return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>'; }
   Array.prototype.forEach.call(document.querySelectorAll('[data-i]'), function (el) { el.outerHTML = svg(el.dataset.i, +el.dataset.s || 20); });
@@ -901,6 +906,10 @@ button,input{font-family:inherit}
   // Di laptop juga berlaku (jendela dibagi dua dengan aplikasi lain). Jendela yang sudah kecil sebelum
   // soal tampil tidak dihitung, hanya diminta diperbesar; yang mengecilkan di tengah ujian dihitung.
   function layarKecil() {
+    // Halaman yang sedang di-zoom bukan layar terbagi. Di sebagian HP Android, zoom (misalnya ketuk dua kali)
+    // ikut mengecilkan ukuran jendela yang dilaporkan browser, sehingga dulu dikira layar terbagi.
+    // Zoom sudah dimatikan lewat meta viewport; ini untuk HP yang memaksa zoom lewat pengaturan aksesibilitas.
+    if (window.visualViewport && window.visualViewport.scale > 1.05) return false;
     var sw = (LAYAR_SENTUH ? screen.width : screen.availWidth) || screen.width || 0;
     var sh = (LAYAR_SENTUH ? screen.height : screen.availHeight) || screen.height || 0;
     var w = window.outerWidth || 0, h = window.outerHeight || 0;
