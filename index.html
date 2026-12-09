@@ -228,7 +228,7 @@ button,input{font-family:inherit}
     <div class="glass panel">
       <div class="kv"><span>Nama</span><b id="cNama"></b></div>
       <div class="kv"><span>NIM</span><b id="cNim"></b></div>
-      <div class="kv"><span>Kuis</span><b id="cKuis"></b></div>
+      <div class="kv"><span>Ujian</span><b id="cKuis"></b></div>
     </div>
     <div class="glass panel mt">
       <ul class="rl">
@@ -240,7 +240,7 @@ button,input{font-family:inherit}
       </ul>
       <label class="agree"><input type="checkbox" id="agree">Saya sudah membaca aturan</label>
       <p class="err" id="cerr" role="alert"></p>
-      <button class="pbtn" type="button" id="start" disabled>Mulai kuis</button>
+      <button class="pbtn" type="button" id="start" disabled>Mulai ujian</button>
     </div>
   </section>
 
@@ -311,7 +311,7 @@ button,input{font-family:inherit}
 
   <div class="scrim mid" id="sWarn"><div class="glass dlg" role="alertdialog" aria-labelledby="wT">
     <div class="wicon"><i data-i="alert" data-s="26"></i></div>
-    <h2 id="wT">Kamu keluar dari halaman kuis</h2>
+    <h2 id="wT">Kamu keluar dari halaman ujian</h2>
     <p id="wTx"></p>
     <div class="dots" id="wdots"></div>
     <button class="pbtn" type="button" id="wok">Kembali ke soal</button>
@@ -721,8 +721,8 @@ button,input{font-family:inherit}
         $('#cAturan').textContent = 'Keluar dari halaman, layar terbagi, jendela mengambang, panel notifikasi, dan aplikasi lain tercatat. ' +
           (r.abaikan ? r.abaikan + ' detik atau lebih dihitung pelanggaran, keluar sebentar dihitung setiap ' + (r.singkat || 3) + ' kali. ' : '') +
           'Pada pelanggaran ke-' + r.batas + ', jawaban terkirim otomatis';
-        $('#cJudul').textContent = r.lanjut ? 'Lanjutkan kuis' : 'Periksa datamu';
-        $('#start').textContent = r.lanjut ? 'Lanjutkan kuis' : 'Mulai kuis';
+        $('#cJudul').textContent = r.lanjut ? 'Lanjutkan ujian' : 'Periksa datamu';
+        $('#start').textContent = r.lanjut ? 'Lanjutkan ujian' : 'Mulai ujian';
         $('#agree').checked = false; $('#start').disabled = true; $('#cerr').textContent = '';
         show('cek');
       })
@@ -734,7 +734,7 @@ button,input{font-family:inherit}
     var b = $('#start'); b.disabled = true; b.textContent = 'Menyiapkan soal…'; $('#cerr').textContent = '';
     retry('start', { nim: S.nim, kode: S.kode, token: S.token, ujian: S.ujian, ua: navigator.userAgent }, 5, function () { $('#cerr').textContent = 'Server sibuk, mencoba lagi…'; })
       .then(function (r) {
-        b.disabled = false; b.textContent = S.info.lanjut ? 'Lanjutkan kuis' : 'Mulai kuis';
+        b.disabled = false; b.textContent = S.info.lanjut ? 'Lanjutkan ujian' : 'Mulai ujian';
         if (!r.ok) { if (r.code === 'SELESAI') return msg('Sudah dikirim', r.msg); $('#cerr').textContent = r.msg; return; }
         begin(r);
       })
@@ -879,7 +879,7 @@ button,input{font-family:inherit}
       if ('wakeLock' in navigator && !wl) navigator.wakeLock.request('screen').then(function (l) { wl = l; l.addEventListener('release', function () { wl = null; }); }).catch(function () {});
     } catch (e) {}
   }
-  var J_KELUAR = 'Keluar dari halaman kuis', J_FOKUS = 'Pindah ke aplikasi atau jendela lain', J_LAYAR = 'Layar terbagi atau jendela mengambang';
+  var J_KELUAR = 'Keluar dari halaman ujian', J_FOKUS = 'Pindah ke aplikasi atau jendela lain', J_LAYAR = 'Layar terbagi atau jendela mengambang';
   document.addEventListener('visibilitychange', function () {
     if (S.view !== 'soal' || S.sent) return;
     if (document.hidden) {
@@ -988,7 +988,7 @@ button,input{font-family:inherit}
   function warn(sec, jenis, nSingkat) {
     closeAll();
     var akhir = S.v >= S.batas;
-    $('#wT').textContent = akhir ? 'Pelanggaran ke-' + S.batas : nSingkat ? 'Terlalu sering keluar sebentar' : jenis === J_LAYAR ? 'Layar terbagi terdeteksi' : jenis === J_FOKUS ? 'Kamu membuka aplikasi atau jendela lain' : 'Kamu keluar dari halaman kuis';
+    $('#wT').textContent = akhir ? 'Pelanggaran ke-' + S.batas : nSingkat ? 'Terlalu sering keluar sebentar' : jenis === J_LAYAR ? 'Layar terbagi terdeteksi' : jenis === J_FOKUS ? 'Kamu membuka aplikasi atau jendela lain' : 'Kamu keluar dari halaman ujian';
     $('#wTx').textContent = akhir ? 'Jawabanmu sedang dikirim otomatis.'
       : (nSingkat ? 'Sudah ' + nSingkat + ' kali keluar sebentar. Setiap ' + S.nBatasSingkat + ' kali dihitung satu pelanggaran.' : 'Selama ' + sec + ' detik, pukul ' + fmtJam(Date.now()) + '.')
         + ' Kejadian ini sudah tercatat. Pada pelanggaran ke-' + S.batas + ', jawabanmu dikirim otomatis.';
