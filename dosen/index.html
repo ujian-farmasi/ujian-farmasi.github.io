@@ -398,8 +398,9 @@ function rTop(){
   `<button class="btn pri" type="button" id="bStatus">Buka ujian</button></span>`;
 }
 document.addEventListener('change',e=>{
- if(e.target.id==='uKelas'){pilihKelas=e.target.value;pilihBank=bankUntuk(pilihKelas)||pilihBank;tandaTop='';rTop()}
- if(e.target.id==='uBank'){pilihBank=e.target.value;tandaTop=''}
+ // Mengganti pilihan kelas atau soal langsung memperbarui Pantau (selama belum ada ujian berjalan).
+ if(e.target.id==='uKelas'){pilihKelas=e.target.value;pilihBank=bankUntuk(pilihKelas)||pilihBank;tandaTop='';rTop();segar(true)}
+ if(e.target.id==='uBank'){pilihBank=e.target.value;tandaTop='';segar(true)}
 });
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-tutup]');
@@ -423,7 +424,8 @@ let sedang=false,urutan=0;
 async function segar(paksa){
  if(!TOKEN||(sedang&&!paksa)||(document.hidden&&!paksa))return;
  sedang=true;const ku=++urutan;
- try{const r=await call('dState',pantauKode?{ujian:pantauKode}:{});if(ku!==urutan)return; // jawaban lama yang datang belakangan diabaikan
+ // pratinjau: kalau belum ada ujian berjalan, Pantau mengikuti kelas dan soal yang sedang dipilih di atas.
+ try{const r=await call('dState',{ujian:pantauKode||'',pratinjau:{kelas:pilihKelas||'',bank:pilihBank||''}});if(ku!==urutan)return; // jawaban lama yang datang belakangan diabaikan
   if(r.ok){ST=r;CFG=r.cfg;if(r.pantau)pantauKode=r.pantau.kode;rTop();if(halNow==='pantau')rPantau()}else $('#pUpd').textContent=r.msg}
  catch(e){if(!e.diam&&ku===urutan)$('#pUpd').textContent='Koneksi terputus, mencoba lagi…'}
  finally{if(ku===urutan)sedang=false}
@@ -442,7 +444,8 @@ function rPantau(){
  $('#nbAt').hidden=!h.perlu;$('#nbAt').textContent=h.perlu;
  $('#pUpd').textContent='Diperbarui '+new Date(ST.now).toLocaleTimeString('id-ID');
  const P=ST.pantau||{},U=berjalan();
- $('#pJudul').textContent=(P.buka?'Sedang ujian: ':'Ujian terakhir: ')+namaKelas(P.kelas);
+ const awalan=P.buka?'Sedang ujian: ':(ST.pratinjau?'Belum dibuka: ':'Ujian terakhir: ');
+ $('#pJudul').textContent=awalan+namaKelas(P.kelas)+(P.matkul?' ('+namaBank(P.matkul)+')':'');
  $('#pPilih').hidden=U.length<2;
  $('#pPilih').innerHTML='<label>Tampilkan ujian</label>'+U.map(u=>`<button class="btn sm ${u.kode===P.kode?'pri':''}" type="button" data-pantau="${esc(u.kode)}">${esc(namaKelas(u.kelas))} (${u.hitung.kerja} mengerjakan)</button>`).join('');
  const rows=ST.rows.filter(r=>!q||r.nama.toLowerCase().includes(q)||r.nim.includes(q));
