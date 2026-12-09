@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ujian Farmasi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,6 +13,14 @@ html,body{height:100%;margin:0}
 /* Ketuk dua kali tidak memperbesar halaman (iPhone mengabaikan user-scalable=no). Gulir tetap bisa.
    Zoom tidak dibutuhkan: ukuran huruf diatur lewat tombol Aa. */
 html{touch-action:manipulation}
+/* Teks soal dan pilihan tidak bisa dipilih atau disalin (tekan lama di HP, seret di laptop). Kolom isian tetap bisa diketik. */
+#v-soal,#v-soal *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#v-soal input,#v-soal textarea{-webkit-user-select:text;user-select:text}
+/* Tanda air nama dan NIM di atas soal: ikut terbawa di setiap foto atau screenshot, jadi penyebar soal bisa dilacak.
+   Tipis supaya tidak mengganggu membaca, dan tidak menghalangi sentuhan. */
+#tanda{position:absolute;inset:0;z-index:4;pointer-events:none;background-repeat:repeat}
+/* Halaman ujian tidak bisa dicetak atau disimpan sebagai PDF. */
+@media print{body>*{display:none!important}body::before{content:'Halaman ujian tidak dapat dicetak.';display:block;padding:40px;font:16px sans-serif}}
 body{font:15px/1.5 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%}
 button,input{font-family:inherit}
 [hidden]{display:none!important}
@@ -236,6 +245,7 @@ button,input{font-family:inherit}
         <li><i data-i="grid" data-s="18"></i>Soal dapat dikerjakan secara tidak berurutan (acak)</li>
         <li><i data-i="check" data-s="18"></i>Jawaban tersimpan otomatis</li>
         <li><i data-i="moon" data-s="18"></i>HP harap dalam mode tenang atau Jangan Ganggu, supaya notifikasi tidak membuat soal tertutup</li>
+        <li><i data-i="doc" data-s="18"></i>Layar soal diberi tanda nama dan NIM-mu, sehingga soal yang difoto atau di-screenshot lalu disebarkan dapat dilacak penyebarnya</li>
         <li><i data-i="alert" data-s="18"></i><span id="cAturan"></span></li>
       </ul>
       <label class="agree"><input type="checkbox" id="agree">Saya sudah membaca aturan</label>
@@ -245,6 +255,7 @@ button,input{font-family:inherit}
   </section>
 
   <section class="view" id="v-soal" hidden>
+    <div id="tanda" aria-hidden="true"></div>
     <div class="scroll" id="sc"><div class="wrap">
       <article class="qcard" id="qcard"></article>
       <div id="ans"></div>
@@ -383,8 +394,34 @@ button,input{font-family:inherit}
   function show(v) {
     if (v === 'soal' && S.view !== 'soal') S.layarCek = false; // layar terbagi yang sudah ada sebelum soal tampil tidak dihitung
     ['login', 'cek', 'soal', 'done', 'msg'].forEach(function (k) { $('#v-' + k).hidden = k !== v; }); S.view = v;
+    if (v === 'soal') pasangTanda();
     if (Farmasi) Farmasi.lihat(v);
   }
+  // Tanda air berulang miring berisi nama dan NIM mahasiswa (abu-abu tipis, terbaca di tema terang maupun gelap).
+  function pasangTanda() {
+    var t = [S.info && S.info.nama, S.nim].filter(Boolean).join(' · ');
+    if (!t) return;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170">' +
+      '<text x="150" y="90" text-anchor="middle" transform="rotate(-22 150 85)" font-family="Arial,sans-serif" font-size="14" font-weight="600" ' +
+      'fill="#808080" fill-opacity="0.17">' + esc(t) + '</text></svg>';
+    $('#tanda').style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+  }
+  // Selama soal tampil: salin, potong, tempel, seret, menu tekan lama atau klik kanan, cetak (Ctrl+P), simpan
+  // halaman (Ctrl+S), dan lihat sumber (Ctrl+U) diblokir. Memilih teks di kolom isian tetap bisa supaya bisa diedit.
+  function diKolom(t) { return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); }
+  ['copy', 'cut', 'paste', 'contextmenu', 'dragstart', 'drop', 'selectstart'].forEach(function (jenis) {
+    document.addEventListener(jenis, function (e) {
+      if (S.view !== 'soal') return;
+      if (jenis === 'selectstart' && diKolom(e.target)) return;
+      e.preventDefault();
+    }, true);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (S.view !== 'soal' || !(e.ctrlKey || e.metaKey)) return;
+    if (['c', 'x', 'v', 'a', 'p', 's', 'u'].indexOf(String(e.key || '').toLowerCase()) >= 0) e.preventDefault();
+  }, true);
+  window.addEventListener('beforeprint', function () { if (S.view === 'soal') document.body.style.visibility = 'hidden'; });
+  window.addEventListener('afterprint', function () { document.body.style.visibility = ''; });
   function open(id, on) { $(id).classList.toggle('on', on); if (id === '#sBusy' && Farmasi) Farmasi.sibuk(on); }
   function closeAll() { ['#sNo', '#sSum', '#sWarn', '#sZoom'].forEach(function (id) { open(id, false); }); $('#pop').hidden = true; }
   var toastT = 0;
